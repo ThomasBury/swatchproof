@@ -66,7 +66,7 @@ The production origin is `https://swatchproof.com`. Register the domain in the s
 
 | Setting | Value |
 | --- | --- |
-| Git repository | `ThomasBury/swatchproof` |
+| Git repository | `ThomasBury/tintfolio` |
 | Production branch | `main` |
 | Root directory | Repository root |
 | Build command | `npm run build` |
