@@ -2,6 +2,7 @@ import { colorsNamed, formatHex, hsl, oklab, oklch, rgb } from "culori";
 import { contrast, neutralText, toHex } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
 import { example, shareParams } from "./design.ts";
+import { imagePath, imageSizes, type ImageSpec } from "./images.ts";
 import { assignWeb, combinationName, paletteCeiling, type Combination, type Swatch } from "./wada.ts";
 
 export interface SiteOptions {
@@ -9,10 +10,12 @@ export interface SiteOptions {
   cssHref: string;
   adsenseClient?: string;
   beaconToken?: string;
+  pinterestVerify?: string;
 }
 export interface Page {
   path: string;
   html: string;
+  image?: ImageSpec;
 }
 
 export const escapeHtml = (value: string) =>
@@ -177,6 +180,16 @@ export function colourEditorLinks(hex: string) {
   return { paint: "/paint/?" + shareParams("paint", paint), web: "/web/?" + shareParams("web", web) };
 }
 
+/** A plain link to Pinterest's save dialog, with the tall image for this page. No Pinterest script loads. */
+function pinLink(options: SiteOptions, path: string, description: string) {
+  const params = new URLSearchParams({
+    url: options.origin + path,
+    media: options.origin + imagePath("pin", path),
+    description,
+  });
+  return `<a class="button outline" href="https://www.pinterest.com/pin/create/button/?${escapeHtml(params.toString())}" rel="noopener" target="_blank">Save to Pinterest</a>`;
+}
+
 function shell(options: SiteOptions, page: {
   path: string;
   title: string;
@@ -185,8 +198,10 @@ function shell(options: SiteOptions, page: {
   crumbs?: [label: string, path: string][];
   ads?: boolean;
   image?: string;
+  share?: ImageSpec;
 }) {
   const canonical = options.origin + page.path;
+  const image = page.share ? imagePath("og", page.path) : page.image ?? "/web-preview.png";
   const crumbs = page.crumbs ? [["Home", "/"], ...page.crumbs] : undefined;
   const structured = crumbs && JSON.stringify({
     "@context": "https://schema.org",
@@ -210,8 +225,10 @@ function shell(options: SiteOptions, page: {
     <meta property="og:title" content="${escapeHtml(page.title)} · Swatchproof" />
     <meta property="og:description" content="${escapeHtml(page.description)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
-    <meta property="og:image" content="${escapeHtml(options.origin + (page.image ?? "/web-preview.png"))}" />
+    <meta property="og:image" content="${escapeHtml(options.origin + image)}" />
+    ${page.share ? `<meta property="og:image:width" content="${imageSizes.og[0]}" /><meta property="og:image:height" content="${imageSizes.og[1]}" />` : ""}
     <meta name="twitter:card" content="summary_large_image" />
+    ${options.pinterestVerify ? `<meta name="p:domain_verify" content="${escapeHtml(options.pinterestVerify)}" />` : ""}
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="${escapeHtml(options.cssHref)}" />
     ${structured ? `<script type="application/ld+json">${structured}</script>` : ""}
@@ -350,15 +367,21 @@ function palettePage(
     <div class="intro"><h1>${escapeHtml(title)}</h1><p>${lead}</p></div>
     <div class="hero" aria-hidden="true">${combination.swatches.map((swatch) =>
       `<span style="background:${upper(swatch.hex)};color:${neutralText(swatch.hex)}"><b>${escapeHtml(nameOf(swatch))}</b>${upper(swatch.hex)}</span>`).join("")}</div>
-    <p class="actions"><a class="button" href="${escapeHtml(links.web)}">Preview on a website</a> <a class="button outline" href="${escapeHtml(links.paint)}">Try on walls</a></p>
+    <p class="actions"><a class="button" href="${escapeHtml(links.web)}">Preview on a website</a> <a class="button outline" href="${escapeHtml(links.paint)}">Try on walls</a> ${pinLink(options, path, description)}</p>
     <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>${codesTable(combination.swatches, wadaHexes)}</section>
     ${contrastSection(combination.swatches)}
     ${webSection(combination, links)}
     ${nearby.length ? `<section aria-labelledby="related-title"><h2 id="related-title">Palettes that share these colours</h2>${cards(nearby)}</section>` : ""}
     ${previous || next ? `<nav class="pager" aria-label="More palettes">${previous ? `<a href="${palettePath(previous)}" rel="prev">← ${escapeHtml(combinationName(previous))}</a>` : "<span></span>"}${next ? `<a href="${palettePath(next)}" rel="next">${escapeHtml(combinationName(next))} →</a>` : ""}</nav>` : ""}`;
+  const share: ImageSpec = {
+    title: wada ? `Wada combination ${combination.id}` : String(combination.id),
+    subtitle: list(names),
+    swatches: combination.swatches.map((swatch, index) => ({ name: names[index], hex: upper(swatch.hex) })),
+  };
   return {
     path,
-    html: shell(options, { path, title, description, body, ads: true, crumbs: [["Palettes", "/palettes/"], [combinationName(combination), path]] }),
+    image: share,
+    html: shell(options, { path, title, description, body, ads: true, share, crumbs: [["Palettes", "/palettes/"], [combinationName(combination), path]] }),
   };
 }
 
@@ -376,6 +399,7 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
     .sort((a, b) => b.ratio - a.ratio);
   const similar = nearest(hex, wadaSwatches.filter((other) => other !== swatch)).slice(0, 6);
   const [closestCss] = nearest(hex, css);
+  const links = colourEditorLinks(hex);
   const white = contrast("#FFFFFF", hex);
   const black = contrast("#000000", hex);
   const textAdvice = white >= black
@@ -386,6 +410,7 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
     <div class="intro"><h1>${escapeHtml(name)} <span class="hex">${hex}</span></h1>
       <p>${escapeHtml(name)} appears in ${palettes.length} of the 348 combinations in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite>. ${textAdvice}</p></div>
     <div class="hero single" aria-hidden="true"><span style="background:${hex};color:${neutralText(hex)}"><b>${escapeHtml(name)}</b>${hex}</span></div>
+    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a> ${pinLink(options, path, description)}</p>
     <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
       <table class="roles"><tbody>
         <tr><th scope="row">HEX</th><td><code>${hex}</code></td></tr>
@@ -409,9 +434,16 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
         `<li><a href="${colourPath(item.name)}">${chip(item.hex, " large")}<b>${escapeHtml(item.name)}</b><small>${upper(item.hex)}</small></a></li>`).join("")}</ul>
       <p>The nearest CSS named colour is <a href="${cssPath(closestCss.item.keyword)}">${escapeHtml(closestCss.item.name)}</a> (<code>${closestCss.item.keyword}</code>, ${closestCss.item.hex}).</p>
     </section>`;
+  const share: ImageSpec = {
+    title: name,
+    subtitle: `${hex} · a colour from Sanzo Wada's dictionary, with partners`,
+    swatches: [{ name, hex }],
+    strip: ranked.slice(0, 8).map(({ other }) => upper(other.hex)),
+  };
   return {
     path,
-    html: shell(options, { path, title, description, body, ads: true, crumbs: [["Colours", "/colours/"], [name, path]] }),
+    image: share,
+    html: shell(options, { path, title, description, body, ads: true, share, crumbs: [["Colours", "/colours/"], [name, path]] }),
   };
 }
 
@@ -451,7 +483,7 @@ function cssColourPage(
     <div class="intro"><h1>${escapeHtml(name)} <span class="hex">${hex}</span></h1>
       <p>${escapeHtml(name)} is one of the named colours in CSS, written ${keywords}. ${better[0]} text reaches ${ratioText(better[1])} on it${better[1] >= 4.5 ? ", enough for body text" : ", so keep text on it large"}.</p></div>
     <div class="hero single" aria-hidden="true"><span style="background:${hex};color:${neutralText(hex)}"><b>${escapeHtml(name)}</b>${hex}</span></div>
-    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a></p>
+    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a> ${pinLink(options, path, description)}</p>
     <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
       <table class="roles"><tbody>
         <tr><th scope="row">CSS keyword</th><td>${keywords}</td></tr>
@@ -485,9 +517,16 @@ function cssColourPage(
       <ul class="swatches">${similar.map(({ item }) =>
         `<li><a href="${cssPath(item.keyword)}">${chip(item.hex, " large")}<b>${escapeHtml(item.name)}</b><small>${item.hex}</small></a></li>`).join("")}</ul>
     </section>`;
+  const share: ImageSpec = {
+    title: name,
+    subtitle: `${hex} · CSS ${keyword} · shades from light to dark`,
+    swatches: [{ name, hex }],
+    strip: scale.map(({ hex: value }) => value),
+  };
   return {
     path,
-    html: shell(options, { path, title, description, body, ads: true, crumbs: [["CSS colours", "/css-colours/"], [name, path]] }),
+    image: share,
+    html: shell(options, { path, title, description, body, ads: true, share, crumbs: [["CSS colours", "/css-colours/"], [name, path]] }),
   };
 }
 
