@@ -1,5 +1,5 @@
-import { oklab, oklch, rgb } from "culori";
-import { contrast, neutralText } from "./colour.ts";
+import { colorsNamed, formatHex, hsl, oklab, oklch, rgb } from "culori";
+import { contrast, neutralText, toHex } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
 import { example, shareParams } from "./design.ts";
 import { assignWeb, combinationName, paletteCeiling, type Combination, type Swatch } from "./wada.ts";
@@ -26,6 +26,7 @@ export const pageFile = (path: string) =>
 export const palettePath = ({ id }: Combination) =>
   typeof id === "number" ? `/palettes/wada-${id}` : `/palettes/${slug(id)}`;
 const colourPath = (name: string) => `/colours/${slug(name)}`;
+const cssPath = (keyword: string) => `/css-colours/${keyword}`;
 const upper = (hex: string) => hex.toUpperCase();
 const ratioText = (ratio: number) => ratio.toFixed(2) + ":1";
 const pass = (ok: boolean) => ok ? '<span class="pass">Pass</span>' : '<span class="fail">Fail</span>';
@@ -61,6 +62,71 @@ export function oklchText(hex: string) {
   return `oklch(${(l * 100).toFixed(1)}% ${c.toFixed(3)} ${c < 0.0005 ? 0 : (h ?? 0).toFixed(1)})`;
 }
 
+export function hslText(hex: string) {
+  const { h, s, l } = hsl(hex)!;
+  return `hsl(${Math.round(s ? h ?? 0 : 0)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+}
+
+const cssWords = ("alice antique aqua aquamarine azure beige bisque black blanched almond blue blush brown burlywood cadet " +
+  "chartreuse chiffon chocolate coral cornflower cornsilk cream crimson cyan dark deep dew dim dodger drab firebrick floral " +
+  "forest fuchsia gainsboro ghost gold goldenrod gray green grey honeydew hot indian indigo ivory khaki lace lavender lawn " +
+  "lemon light lime linen magenta maroon medium midnight mint misty moccasin navajo navy old olive orange orchid pale " +
+  "papaya peach peru pink plum powder puff purple rebecca red rose rosy royal saddle salmon sandy sea seashell sienna " +
+  "silver sky slate smoke snow spring steel tan teal thistle tomato turquoise violet wheat whip white yellow").split(" ");
+
+/** Splits a CSS keyword such as "darkslategray" into "Dark slate gray". */
+export function cssDisplayName(keyword: string) {
+  const best: (string[] | undefined)[] = [[]];
+  for (let end = 1; end <= keyword.length; end++)
+    for (const word of cssWords) {
+      const start = end - word.length;
+      const before = start >= 0 && keyword.slice(start, end) === word ? best[start] : undefined;
+      if (before && (!best[end] || before.length + 1 < best[end]!.length)) best[end] = [...before, word];
+    }
+  const words = best[keyword.length];
+  if (!words) throw new Error(`Cannot split CSS colour ${keyword}`);
+  const text = words.join(" ");
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+export interface CssColour {
+  keyword: string;
+  aliases: string[];
+  name: string;
+  hex: string;
+}
+
+/** One entry per distinct CSS named colour, with gray, cyan and magenta spellings as the page names. */
+export function cssColours(): CssColour[] {
+  const byHex = new Map<string, string[]>();
+  for (const [keyword, value] of Object.entries(colorsNamed)) {
+    const hex = formatHex(`#${value.toString(16).padStart(6, "0")}`)!.toUpperCase();
+    byHex.set(hex, [...byHex.get(hex) ?? [], keyword]);
+  }
+  const rank = (keyword: string) => Number(/grey|aqua|fuchsia/.test(keyword));
+  return [...byHex].map(([hex, keywords]) => {
+    const [keyword, ...aliases] = keywords.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    return { keyword, aliases, name: cssDisplayName(keyword), hex };
+  }).sort((a, b) => a.keyword.localeCompare(b.keyword));
+}
+
+/** A nine-step lightness scale in OKLCH that keeps the colour's hue and chroma where sRGB allows. */
+export function lightnessScale(hex: string) {
+  const { c, h } = oklch(hex)!;
+  return [0.97, 0.92, 0.85, 0.76, 0.66, 0.55, 0.45, 0.35, 0.25].map((l, index) => ({
+    step: (index + 1) * 100,
+    hex: toHex({ mode: "oklch", l, c, h: c < 0.0005 ? 0 : h ?? 0 }),
+  }));
+}
+
+const oklabDistance = (a: string, b: string) => {
+  const [x, y] = [oklab(a)!, oklab(b)!];
+  return Math.sqrt((x.l - y.l) ** 2 + (x.a - y.a) ** 2 + (x.b - y.b) ** 2);
+};
+const nearest = <T extends { hex: string }>(hex: string, candidates: T[]) =>
+  candidates.map((item) => ({ item, distance: oklabDistance(hex, item.hex) }))
+    .sort((a, b) => a.distance - b.distance);
+
 export function pairResults(swatches: Swatch[]) {
   const pairs = [];
   for (let i = 0; i < swatches.length; i++)
@@ -89,6 +155,26 @@ export function editorLinks(combination: Combination) {
     web: "/web/?" + shareParams("web", web),
     assignments,
   };
+}
+
+/** A readable text pairing that keeps the colour itself on screen. */
+export function textPairing(hex: string) {
+  const scale = lightnessScale(hex);
+  const pale = scale[0].hex;
+  const deep = scale.at(-1)!.hex;
+  if (contrast(hex, pale) >= 4.5) return { background: pale, text: upper(hex) };
+  if (contrast(deep, hex) >= 4.5) return { background: upper(hex), text: deep };
+  return { background: upper(hex), text: neutralText(hex) };
+}
+
+export function colourEditorLinks(hex: string) {
+  const paint = example("paint");
+  paint.mode = "single";
+  paint.colours.wall = upper(hex);
+  const web = example("web");
+  web.mode = "text";
+  Object.assign(web.colours, textPairing(hex));
+  return { paint: "/paint/?" + shareParams("paint", paint), web: "/web/?" + shareParams("web", web) };
 }
 
 function shell(options: SiteOptions, page: {
@@ -149,7 +235,7 @@ function shell(options: SiteOptions, page: {
     </main>
     <footer class="wrap site-footer">
       <p>Wada palettes and colour names from <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">dictionary-of-colour-combinations</a> (<a href="/wada-license.txt">MIT</a>). On-screen colours vary by display, so check a physical sample before you buy paint.</p>
-      <p><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/licences.txt">Licences</a></p>
+      <p><a href="/css-colours/">CSS colour names</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/licences.txt">Licences</a></p>
     </footer>
   </body>
 </html>
@@ -276,7 +362,7 @@ function palettePage(
   };
 }
 
-function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combination[], options: SiteOptions): Page {
+function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combination[], css: CssColour[], options: SiteOptions): Page {
   const name = swatch.name;
   const hex = upper(swatch.hex);
   const path = colourPath(name);
@@ -288,15 +374,8 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
   const ranked = [...partners.values()]
     .map((other) => ({ other, ratio: contrast(other.hex, hex) }))
     .sort((a, b) => b.ratio - a.ratio);
-  const lab = oklab(hex)!;
-  const similar = wadaSwatches
-    .filter((other) => other !== swatch)
-    .map((other) => {
-      const sample = oklab(other.hex)!;
-      return { other, distance: (lab.l - sample.l) ** 2 + (lab.a - sample.a) ** 2 + (lab.b - sample.b) ** 2 };
-    })
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, 6);
+  const similar = nearest(hex, wadaSwatches.filter((other) => other !== swatch)).slice(0, 6);
+  const [closestCss] = nearest(hex, css);
   const white = contrast("#FFFFFF", hex);
   const black = contrast("#000000", hex);
   const textAdvice = white >= black
@@ -326,8 +405,9 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
     </section>
     <section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${escapeHtml(name)}</h2>${cards(palettes)}</section>
     <section aria-labelledby="similar-title"><h2 id="similar-title">Similar colours</h2>
-      <ul class="swatches">${similar.map(({ other }) =>
-        `<li><a href="${colourPath(other.name)}">${chip(other.hex, " large")}<b>${escapeHtml(other.name)}</b><small>${upper(other.hex)}</small></a></li>`).join("")}</ul>
+      <ul class="swatches">${similar.map(({ item }) =>
+        `<li><a href="${colourPath(item.name)}">${chip(item.hex, " large")}<b>${escapeHtml(item.name)}</b><small>${upper(item.hex)}</small></a></li>`).join("")}</ul>
+      <p>The nearest CSS named colour is <a href="${cssPath(closestCss.item.keyword)}">${escapeHtml(closestCss.item.name)}</a> (<code>${closestCss.item.keyword}</code>, ${closestCss.item.hex}).</p>
     </section>`;
   return {
     path,
@@ -335,8 +415,85 @@ function colourPage(swatch: Swatch, wadaSwatches: Swatch[], collection: Combinat
   };
 }
 
+function closeness(distance: number) {
+  return distance < 0.02 ? "nearly identical" : distance < 0.05 ? "close" : "the nearest, though visibly different";
+}
+
+function cssColourPage(
+  colour: CssColour,
+  css: CssColour[],
+  wadaSwatches: Swatch[],
+  collection: Combination[],
+  options: SiteOptions,
+): Page {
+  const { keyword, aliases, name, hex } = colour;
+  const path = cssPath(keyword);
+  const title = `${name} colour (${hex}): codes, shades and colours that go with it`;
+  const [{ item: wada, distance }] = nearest(hex, wadaSwatches);
+  const palettes = collection.filter(({ swatches }) => swatches.some((other) => upper(other.hex) === upper(wada.hex)));
+  const partners = new Map<string, Swatch>();
+  for (const { swatches } of palettes)
+    for (const other of swatches) if (upper(other.hex) !== upper(wada.hex)) partners.set(upper(other.hex), other);
+  const ranked = [...partners.values()]
+    .map((other) => ({ other, ratio: contrast(other.hex, hex) }))
+    .sort((a, b) => b.ratio - a.ratio);
+  const scale = lightnessScale(hex);
+  const pairing = textPairing(hex);
+  const pairingRatio = contrast(pairing.text, pairing.background);
+  const links = colourEditorLinks(hex);
+  const similar = nearest(hex, css.filter((other) => other !== colour)).slice(0, 6);
+  const white = contrast("#FFFFFF", hex);
+  const black = contrast("#000000", hex);
+  const better = white >= black ? ["White", white] as const : ["Black", black] as const;
+  const keywords = [keyword, ...aliases].map((value) => `<code>${value}</code>`).join(" or ");
+  const description = `${name} is CSS colour ${keyword} (${hex}). Get its RGB, HSL and OKLCH codes, a nine-step shade scale, text contrast and ${palettes.length} Sanzo Wada palettes that go with it.`;
+  const body = `
+    <div class="intro"><h1>${escapeHtml(name)} <span class="hex">${hex}</span></h1>
+      <p>${escapeHtml(name)} is one of the named colours in CSS, written ${keywords}. ${better[0]} text reaches ${ratioText(better[1])} on it${better[1] >= 4.5 ? ", enough for body text" : ", so keep text on it large"}.</p></div>
+    <div class="hero single" aria-hidden="true"><span style="background:${hex};color:${neutralText(hex)}"><b>${escapeHtml(name)}</b>${hex}</span></div>
+    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a></p>
+    <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
+      <table class="roles"><tbody>
+        <tr><th scope="row">CSS keyword</th><td>${keywords}</td></tr>
+        <tr><th scope="row">HEX</th><td><code>${hex}</code></td></tr>
+        <tr><th scope="row">RGB</th><td><code>${rgbText(hex)}</code></td></tr>
+        <tr><th scope="row">HSL</th><td><code>${hslText(hex)}</code></td></tr>
+        <tr><th scope="row">OKLCH</th><td><code>${oklchText(hex)}</code></td></tr>
+        <tr><th scope="row">White text</th><td>${ratioText(white)} · body text AA ${pass(white >= 4.5)}</td></tr>
+        <tr><th scope="row">Black text</th><td>${ratioText(black)} · body text AA ${pass(black >= 4.5)}</td></tr>
+      </tbody></table>
+    </section>
+    <section aria-labelledby="partners-title"><h2 id="partners-title">Colours that go with ${escapeHtml(name)}</h2>
+      <p>The closest colour in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite> is <a href="${colourPath(wada.name)}">${escapeHtml(wada.name)}</a> (${upper(wada.hex)}), ${closeness(distance)}. These are the colours Wada paired it with, ranked by their contrast with ${escapeHtml(name)} itself.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Colour</th><th scope="col">HEX</th><th scope="col">Contrast with ${escapeHtml(name)}</th><th scope="col">Body text AA</th></tr></thead>
+        <tbody>${ranked.map(({ other, ratio }) =>
+          `<tr><th scope="row">${chip(hex)}${chip(other.hex)} <a href="${colourPath(other.name)}">${escapeHtml(other.name)}</a></th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td>${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>
+    ${palettes.length ? `<section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${escapeHtml(wada.name)}</h2>${cards(palettes.slice(0, 12))}</section>` : ""}
+    <section aria-labelledby="scale-title"><h2 id="scale-title">Shades and tints of ${escapeHtml(name)}</h2>
+      <p>Nine lightness steps in OKLCH that keep the hue of ${escapeHtml(name)}. Chroma is reduced only where sRGB cannot show it.</p>
+      <ul class="swatches">${scale.map(({ step, hex: value }) =>
+        `<li><span>${chip(value, " large")}<b>${step}</b><small>${value}</small></span></li>`).join("")}</ul>
+      <pre><code>:root {\n${scale.map(({ step, hex: value }) => `  --${keyword}-${step}: ${value};`).join("\n")}\n}</code></pre>
+    </section>
+    <section aria-labelledby="text-title"><h2 id="text-title">Text that keeps ${escapeHtml(name)} on screen</h2>
+      <p>${chip(pairing.background)}${chip(pairing.text)} Text <code>${pairing.text}</code> on <code>${pairing.background}</code> reaches ${ratioText(pairingRatio)}, which ${pairingRatio >= 4.5 ? "passes" : "fails"} WCAG AA for body text. <a href="${escapeHtml(links.web)}">Check it on a dashboard</a></p>
+    </section>
+    <section aria-labelledby="similar-title"><h2 id="similar-title">Similar CSS colours</h2>
+      <ul class="swatches">${similar.map(({ item }) =>
+        `<li><a href="${cssPath(item.keyword)}">${chip(item.hex, " large")}<b>${escapeHtml(item.name)}</b><small>${item.hex}</small></a></li>`).join("")}</ul>
+    </section>`;
+  return {
+    path,
+    html: shell(options, { path, title, description, body, ads: true, crumbs: [["CSS colours", "/css-colours/"], [name, path]] }),
+  };
+}
+
 export function renderSite(collection: Combination[], named: Combination[], wadaSwatches: Swatch[], options: SiteOptions): Page[] {
   const wadaHexes = new Map(wadaSwatches.map((swatch) => [upper(swatch.hex), swatch]));
+  const css = cssColours();
   const all = [...named, ...collection];
   const pages: Page[] = [];
   const add = (path: string, page: Omit<Parameters<typeof shell>[1], "path">) =>
@@ -355,7 +512,7 @@ export function renderSite(collection: Combination[], named: Combination[], wada
         <li><a href="/web/"><img src="/web-preview.png" alt="" width="600" height="315" /><b>Website colours</b><span>Preview a palette on a dashboard in light and dark themes, check WCAG and APCA contrast, then export CSS, Tailwind or Figma variables.</span></a></li>
       </ul>
       <section aria-labelledby="featured-title"><h2 id="featured-title">Palettes to start from</h2>${cards(named.slice(0, 8))}
-        <p><a href="/palettes/">Browse all 380 palettes</a> · <a href="/colours/">Browse the 159 Wada colours</a></p></section>`,
+        <p><a href="/palettes/">Browse all 380 palettes</a> · <a href="/colours/">Browse the 159 Wada colours</a> · <a href="/css-colours/">Browse the CSS colour names</a></p></section>`,
   });
 
   const byCount = (count: number) => collection.filter(({ swatches }) => swatches.length === count);
@@ -377,7 +534,7 @@ export function renderSite(collection: Combination[], named: Combination[], wada
     ads: true,
     crumbs: [["Colours", "/colours/"]],
     body: `
-      <div class="intro"><h1>Sanzo Wada's 159 colours</h1><p>Each colour page gives its codes, the best text colour for it, and every colour Wada paired it with, ranked by contrast.</p></div>
+      <div class="intro"><h1>Sanzo Wada's 159 colours</h1><p>Each colour page gives its codes, the best text colour for it, and every colour Wada paired it with, ranked by contrast. Looking for a web colour such as navy or teal? See the <a href="/css-colours/">CSS colour names</a>.</p></div>
       <ul class="swatches">${wadaSwatches.map((swatch) =>
         `<li><a href="${colourPath(swatch.name)}">${chip(swatch.hex, " large")}<b>${escapeHtml(swatch.name)}</b><small>${upper(swatch.hex)}</small></a></li>`).join("")}</ul>`,
   });
@@ -385,7 +542,19 @@ export function renderSite(collection: Combination[], named: Combination[], wada
   for (const group of [named, collection])
     group.forEach((combination, index) =>
       pages.push(palettePage(combination, index, group, all, wadaHexes, options)));
-  for (const swatch of wadaSwatches) pages.push(colourPage(swatch, wadaSwatches, collection, options));
+  for (const swatch of wadaSwatches) pages.push(colourPage(swatch, wadaSwatches, collection, css, options));
+
+  add("/css-colours/", {
+    title: `All ${css.length} CSS colour names with HEX, RGB and HSL`,
+    description: `Every named colour in CSS, from aliceblue to yellowgreen, with HEX, RGB, HSL and OKLCH codes, shade scales, text contrast and matching palettes.`,
+    ads: true,
+    crumbs: [["CSS colours", "/css-colours/"]],
+    body: `
+      <div class="intro"><h1>CSS colour names</h1><p>CSS defines ${css.length} distinct named colours, plus spellings such as <code>grey</code> for <code>gray</code>. Each page gives the codes, a shade scale, the best text colour and the Wada colours that go with it.</p></div>
+      <ul class="swatches">${css.map(({ keyword, name, hex }) =>
+        `<li><a href="${cssPath(keyword)}">${chip(hex, " large")}<b>${escapeHtml(name)}</b><small><code>${keyword}</code> ${hex}</small></a></li>`).join("")}</ul>`,
+  });
+  for (const colour of css) pages.push(cssColourPage(colour, css, wadaSwatches, collection, options));
 
   add("/about", {
     title: "About Swatchproof",

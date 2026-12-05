@@ -61,7 +61,7 @@ pre { background: var(--card); border: 1px solid var(--line); border-radius: 7px
 .band .chip { flex: 1; height: auto; width: auto; border: 0; border-radius: 0; margin: 0; }
 .card small, .swatches small { color: var(--muted); font-size: 13px; }
 .swatches { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.swatches a { display: grid; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-size: 14px; }
+.swatches a, .swatches span { display: grid; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-size: 14px; }
 .tools { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .tools a { display: grid; gap: 6px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
 .tools img { width: 100%; height: auto; border-radius: 5px; border: 1px solid var(--line); }

@@ -906,7 +906,7 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
   const locs = Array.from(xml.matchAll(/<loc>(.+)<\/loc>/g), (m) => m[1]);
-  expect(locs).toHaveLength(548);
+  expect(locs).toHaveLength(688);
   expect(new Set(locs).size).toBe(locs.length);
   for (const path of ["/", "/palettes/", "/colours/", "/palettes/wada-125", "/colours/fawn", "/about", "/privacy", "/paint/", "/web/", paintPilot, webPilot])
     expect(locs).toContain(origin + path);

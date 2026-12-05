@@ -4,7 +4,7 @@
 
 Swatchproof is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The home page at `/` introduces both editors.
 
-The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`), plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
+The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`) and every CSS named colour (`/css-colours/`, with a nine-step shade scale and Wada colours that go with it), plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
 
 ## Run locally
 

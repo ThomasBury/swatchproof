@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decode, neutral } from "../src/design.ts";
 import namedCombinations from "../src/named-combinations.json" with { type: "json" };
-import { adsTxt, editorLinks, pageFile, pairResults, renderSite, robotsTxt } from "../src/pages.ts";
+import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, pairResults, renderSite, robotsTxt } from "../src/pages.ts";
+import { contrast } from "../src/colour.ts";
 import { unpackCollection, type Combination } from "../src/wada.ts";
 
 const data = JSON.parse(readFileSync(new URL("../public/wada-combinations.json", import.meta.url), "utf8"));
@@ -15,7 +16,7 @@ const pages = renderSite(collection, named, wadaSwatches, options);
 const byPath = new Map(pages.map((page) => [page.path, page.html]));
 
 test("the site has one unique page per palette, colour and section", () => {
-  assert.equal(pages.length, 3 + 348 + named.length + 159 + 2);
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2);
   assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
   assert.equal(pageFile("/"), "index.html");
   assert.equal(pageFile("/palettes/"), "palettes/index.html");
@@ -64,7 +65,7 @@ test("pages escape palette names and notes", () => {
     note: "<img src=x onerror=alert(1)>",
     swatches: [{ name: "A", hex: "#000000" }, { name: "B", hex: "#FFFFFF" }],
   };
-  const html = renderSite([], [hostile], [], options).find(({ path }) => path.startsWith("/palettes/script"))!.html;
+  const html = renderSite([], [hostile], wadaSwatches, options).find(({ path }) => path.startsWith("/palettes/script"))!.html;
   assert.doesNotMatch(html, /<script>alert|<img src=x/);
 });
 
@@ -81,4 +82,30 @@ test("advertising and analytics appear only when configured", () => {
   for (const html of enabled.values()) assert.match(html, /cloudflareinsights/);
   assert.equal(adsTxt(client), "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n");
   assert.match(robotsTxt("https://example.test"), /^Sitemap: https:\/\/example\.test\/sitemap\.xml$/m);
+});
+
+test("CSS colours get one page per distinct value with readable names", () => {
+  const css = cssColours();
+  assert.equal(css.length, 139);
+  const byKeyword = new Map(css.map((colour) => [colour.keyword, colour]));
+  assert.deepEqual(byKeyword.get("darkslategray"), { keyword: "darkslategray", aliases: ["darkslategrey"], name: "Dark slate gray", hex: "#2F4F4F" });
+  assert.deepEqual(byKeyword.get("cyan")?.aliases, ["aqua"]);
+  assert.equal(cssDisplayName("lightgoldenrodyellow"), "Light goldenrod yellow");
+  assert.equal(cssDisplayName("mediumaquamarine"), "Medium aquamarine");
+  assert.equal(byKeyword.get("navy")?.hex, "#000080");
+  assert.match(byPath.get("/css-colours/navy")!, /<h1>Navy <span class="hex">#000080<\/span><\/h1>/);
+  assert.match(byPath.get("/colours/fawn")!, /href="\/css-colours\/[a-z]+"/);
+});
+
+test("shade scales and single-colour links keep the colour usable", () => {
+  for (const { hex } of cssColours()) {
+    const scale = lightnessScale(hex);
+    assert.equal(scale.length, 9);
+    assert.ok(scale.every(({ hex: value }) => /^#[0-9A-F]{6}$/.test(value)));
+    const web = decode("web", new URLSearchParams(colourEditorLinks(hex).web.split("?")[1]))!;
+    assert.ok([web.colours.text, web.colours.background].includes(hex) && contrast(web.colours.text, web.colours.background) > 1, hex);
+    const paint = decode("paint", new URLSearchParams(colourEditorLinks(hex).paint.split("?")[1]))!;
+    assert.equal(paint.mode, "single");
+    assert.equal(paint.colours.wall, hex);
+  }
 });
