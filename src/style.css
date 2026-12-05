@@ -1922,3 +1922,26 @@ button.swap-pair {
     display: none;
   }
 }
+.site-links {
+  margin: 8px auto 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.site-links a {
+  color: inherit;
+}
+@media (max-width: 360px) {
+  /* Keep the longer wordmark and both editor links on one row at 320 pixels. */
+  [data-tool] .brand {
+    font-size: 17px;
+  }
+  [data-tool] .top {
+    column-gap: 6px;
+  }
+  [data-tool] .top nav {
+    gap: 2px;
+  }
+  [data-tool] .top nav a[href] {
+    padding-inline: 4px;
+  }
+}

@@ -1,6 +1,6 @@
 import { contrast, correction, neutralText, passes } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
-import type { Role } from "./design.ts";
+import { neutral, type Role } from "./design.ts";
 
 interface CollectionData {
   swatches: [name: string, hex: string][];
@@ -54,6 +54,10 @@ export function combinationHexes({ swatches }: Combination) {
 
 export function combinationPigments({ swatches }: Combination) {
   return swatches.map((swatch) => getColorDisplayName(swatch.hex, swatch)).join(" · ");
+}
+
+export function paletteCeiling(combination?: Combination) {
+  return combination?.swatches[2]?.hex.toUpperCase() ?? neutral.ceiling;
 }
 
 export function matchingCombinations(

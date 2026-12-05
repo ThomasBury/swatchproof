@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, renderSite, robotsTxt } from "./src/pages.ts";
+import { unpackCollection } from "./src/wada.ts";
+import named from "./src/named-combinations.json" with { type: "json" };
 
 const { combinations, swatches } = JSON.parse(
   readFileSync(new URL("./public/wada-combinations.json", import.meta.url), "utf8"),
@@ -31,17 +34,36 @@ const pilots = [
   },
 ];
 
-const escape = (value) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const origin = process.env.TINTFOLIO_ORIGIN ?? "https://tintfolio.bury-thomas.workers.dev";
+const origin = process.env.SWATCHPROOF_ORIGIN ?? "https://swatchproof.com";
 const originUrl = new URL(origin);
 if (originUrl.origin !== origin || !["https:", "http:"].includes(originUrl.protocol))
-  throw new Error("TINTFOLIO_ORIGIN must be an HTTP(S) origin without a trailing slash, query or path.");
+  throw new Error("SWATCHPROOF_ORIGIN must be an HTTP(S) origin without a trailing slash, query or path.");
 const canonical = (path) => new URL(path, origin).href;
+const adsenseClient = process.env.SWATCHPROOF_ADSENSE_CLIENT || undefined;
+if (adsenseClient && !/^ca-pub-\d{16}$/.test(adsenseClient))
+  throw new Error("SWATCHPROOF_ADSENSE_CLIENT must look like ca-pub-0000000000000000.");
+const beaconToken = process.env.SWATCHPROOF_CF_BEACON_TOKEN || undefined;
+if (beaconToken && !/^[0-9a-f]{32}$/.test(beaconToken))
+  throw new Error("SWATCHPROOF_CF_BEACON_TOKEN must be the 32-character Cloudflare Web Analytics token.");
+
+const collection = unpackCollection({ combinations, swatches });
+const wadaSwatches = swatches.map(([name, hex]) => ({ name, hex }));
+const fonts = [
+  ["DM Sans", "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2", "100 1000"],
+  ["Instrument Serif", "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2", "400"],
+  ["Geist Mono", "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2", "100 900"],
+];
+const contentCss = (fontUrl) =>
+  fonts.map(([family, file, weight]) =>
+    `@font-face { font-family: "${family}"; src: url("${fontUrl(file)}") format("woff2"); font-weight: ${weight}; font-display: swap; }\n`).join("") +
+  readFileSync(new URL("./src/content.css", import.meta.url), "utf8");
+const site = (cssHref) => renderSite(collection, named, wadaSwatches, { origin, cssHref, adsenseClient, beaconToken });
+const devCss = "/@swatchproof/content.css";
 
 function pilotHtml(editor, { tool, path, title, description, preset, guidance }) {
   const pairing = `<section class="pairing" aria-labelledby="pairing-title"><h2 id="pairing-title">Pairing guidance</h2><p>${escape(guidance)}</p><a href="/${tool}/">Open the ${tool === "paint" ? "Wall paint" : "Website colours"} studio</a></section>`;
   const html = editor
-    .replace(/(<title>|property="og:title" content=")[^"<]+/g, `$1${escape(title)} · Tintfolio`)
+    .replace(/(<title>|property="og:title" content=")[^"<]+/g, `$1${escape(title)} · Swatchproof`)
     .replace(/((?:name|property)="(?:og:)?description"\s+content=")[^"]+/g, `$1${escape(description)}`)
     .replace(/(rel="canonical" href=")[^"]+/, `$1${escape(canonical(path))}`)
     .replace(`data-tool="${tool}"`, `data-tool="${tool}" data-preset="${escape(preset)}"`);
@@ -60,7 +82,7 @@ export default defineConfig({
       transformIndexHtml(html, { path }) {
         const route = path.replace(/index\.html$/, "");
         if (!["/paint/", "/web/"].includes(route)) return html;
-        const head = `<link rel="canonical" href="${escape(canonical(route))}" />`;
+        const head = `<link rel="canonical" href="${escape(canonical(route))}" />${analyticsScript(beaconToken)}`;
         html = html.replace("</head>", `  ${head}\n  </head>`);
         return html.replace(
           /(property="og:image" content=")(\/[^"]+)/,
@@ -68,6 +90,19 @@ export default defineConfig({
         );
       },
       configureServer(server) {
+        let pages;
+        server.middlewares.use((req, res, next) => {
+          const path = req.url?.split("?")[0];
+          if (path === devCss) {
+            res.setHeader("Content-Type", "text/css; charset=utf-8");
+            return res.end(contentCss((file) => "/node_modules/" + file));
+          }
+          pages ??= new Map(site(devCss).map((page) => [page.path, page.html]));
+          const html = pages.get(path) ?? pages.get(path + "/");
+          if (!html) return next();
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(html);
+        });
         server.middlewares.use(async (req, res, next) => {
           const path = req.url?.split("?")[0];
           const pilot = pilots.find((item) => item.path === path);
@@ -92,7 +127,18 @@ export default defineConfig({
             const source = pilotHtml(editor, pilot);
             this.emitFile({ type: "asset", fileName: path.slice(1) + ".html", source });
           }
-          const urls = ["/paint/", "/web/", ...pilots.map(({ path }) => path)]
+          const fontFile = (file) => {
+            const prefix = "assets/" + file.split("/").pop().replace(/\.woff2$/, "-");
+            const name = Object.keys(bundle).find((key) => key.startsWith(prefix));
+            if (!name) throw new Error("Missing bundled font " + file);
+            return "/" + name;
+          };
+          const css = this.emitFile({ type: "asset", name: "content.css", source: contentCss(fontFile) });
+          const pages = site("/" + this.getFileName(css));
+          for (const { path, html } of pages) this.emitFile({ type: "asset", fileName: pageFile(path), source: html });
+          this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(origin) });
+          if (adsenseClient) this.emitFile({ type: "asset", fileName: "ads.txt", source: adsTxt(adsenseClient) });
+          const urls = [...pages.map(({ path }) => path), "/paint/", "/web/", ...pilots.map(({ path }) => path)]
             .map((path) => `  <url><loc>${escape(canonical(path))}</loc></url>`);
           this.emitFile({ type: "asset", fileName: "sitemap.xml", source:
             ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, "</urlset>", ""].join("\n"),
@@ -120,7 +166,7 @@ export default defineConfig({
   ],
   build: {
     rolldownOptions: {
-      input: ["index.html", "paint/index.html", "web/index.html"],
+      input: ["paint/index.html", "web/index.html"],
     },
   },
 });

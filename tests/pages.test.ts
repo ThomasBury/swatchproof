@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { decode, neutral } from "../src/design.ts";
+import namedCombinations from "../src/named-combinations.json" with { type: "json" };
+import { adsTxt, editorLinks, pageFile, pairResults, renderSite, robotsTxt } from "../src/pages.ts";
+import { unpackCollection, type Combination } from "../src/wada.ts";
+
+const data = JSON.parse(readFileSync(new URL("../public/wada-combinations.json", import.meta.url), "utf8"));
+const collection = unpackCollection(data);
+const named = namedCombinations as Combination[];
+const wadaSwatches = data.swatches.map(([name, hex]: [string, string]) => ({ name, hex }));
+const options = { origin: "https://example.test", cssHref: "/assets/content.css" };
+const pages = renderSite(collection, named, wadaSwatches, options);
+const byPath = new Map(pages.map((page) => [page.path, page.html]));
+
+test("the site has one unique page per palette, colour and section", () => {
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 2);
+  assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
+  assert.equal(pageFile("/"), "index.html");
+  assert.equal(pageFile("/palettes/"), "palettes/index.html");
+  assert.equal(pageFile("/palettes/wada-1"), "palettes/wada-1.html");
+  for (const { path, html } of pages) {
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://example.test${path}" />`));
+    assert.equal(html.match(/<h1>/g)?.length, 1, path);
+  }
+});
+
+test("every internal link points to a generated page, an editor or a static file", () => {
+  const known = new Set([...byPath.keys(), "/paint/", "/web/", "/wada-license.txt", "/licences.txt", "/mark.svg"]);
+  for (const { path, html } of pages)
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g))
+      assert.ok(known.has(href) || href.startsWith("/assets/"), `${path} links to ${href}`);
+});
+
+test("editor links open the palette's own colours", () => {
+  const combination = collection[124];
+  const links = editorLinks(combination);
+  const paint = decode("paint", new URLSearchParams(links.paint.split("?")[1]))!;
+  assert.equal(paint.colours.wall, combination.swatches[0].hex.toUpperCase());
+  assert.equal(paint.colours.feature, combination.swatches[1].hex.toUpperCase());
+  assert.equal(paint.colours.ceiling, combination.swatches[2].hex.toUpperCase());
+  assert.equal(paint.ceilingMode, "auto");
+  const web = decode("web", new URLSearchParams(links.web.split("?")[1]))!;
+  assert.equal(web.mode, "site");
+  for (const { role, hex } of links.assignments) assert.equal(web.colours[role], hex.toUpperCase());
+  const pair = editorLinks(collection[0]);
+  const webPair = decode("web", new URLSearchParams(pair.web.split("?")[1]))!;
+  assert.equal(webPair.mode, "text");
+  const paintPair = decode("paint", new URLSearchParams(pair.paint.split("?")[1]))!;
+  assert.equal(paintPair.colours.ceiling, neutral.ceiling);
+});
+
+test("pair results use the unrounded ratio", () => {
+  const [result] = pairResults([{ name: "Grey", hex: "#777773" }, { name: "White", hex: "#FFFFFF" }]);
+  assert.equal(result.ratio.toFixed(2), "4.50");
+  assert.equal(result.body, false);
+  assert.equal(result.large, true);
+});
+
+test("pages escape palette names and notes", () => {
+  const hostile: Combination = {
+    id: '<script>alert("x")</script>',
+    note: "<img src=x onerror=alert(1)>",
+    swatches: [{ name: "A", hex: "#000000" }, { name: "B", hex: "#FFFFFF" }],
+  };
+  const html = renderSite([], [hostile], [], options).find(({ path }) => path.startsWith("/palettes/script"))!.html;
+  assert.doesNotMatch(html, /<script>alert|<img src=x/);
+});
+
+test("advertising and analytics appear only when configured", () => {
+  for (const html of byPath.values()) assert.doesNotMatch(html, /adsbygoogle|cloudflareinsights/);
+  assert.doesNotMatch(byPath.get("/privacy")!, /AdSense/);
+  const client = "ca-pub-1234567890123456";
+  const enabled = new Map(renderSite(collection, named, wadaSwatches, { ...options, adsenseClient: client, beaconToken: "0".repeat(32) })
+    .map((page) => [page.path, page.html]));
+  assert.match(enabled.get("/palettes/wada-1")!, /adsbygoogle\.js\?client=ca-pub-1234567890123456/);
+  assert.match(enabled.get("/colours/")!, /adsbygoogle/);
+  for (const path of ["/", "/about", "/privacy"]) assert.doesNotMatch(enabled.get(path)!, /adsbygoogle/, path);
+  assert.match(enabled.get("/privacy")!, /Google AdSense[\s\S]*Cloudflare Web Analytics|Cloudflare Web Analytics[\s\S]*Google AdSense/);
+  for (const html of enabled.values()) assert.match(html, /cloudflareinsights/);
+  assert.equal(adsTxt(client), "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n");
+  assert.match(robotsTxt("https://example.test"), /^Sitemap: https:\/\/example\.test\/sitemap\.xml$/m);
+});

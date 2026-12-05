@@ -8,11 +8,11 @@ web
 
 ## Users
 
-Tintfolio serves two audiences equally. People choosing paint want to see how colours work together in a room. People choosing website colours want to see how text, backgrounds, and buttons work together on a page.
+Swatchproof serves two audiences equally. People choosing paint want to see how colours work together in a room. People choosing website colours want to see how text, backgrounds, and buttons work together on a page.
 
 ## Product Purpose
 
-Tintfolio helps people explore colour combinations in context and take a usable palette away. A session can start with a colour the person already has or with a palette from the collection.
+Swatchproof helps people explore colour combinations in context and take a usable palette away. A session can start with a colour the person already has or with a palette from the collection.
 
 ## Operating Context
 

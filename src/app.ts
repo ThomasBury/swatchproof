@@ -1,6 +1,6 @@
 import "./style.css";
 import {
-  ceilingColour, defaultFloor, editable, example, hex, labels, lightingPresets, neutral, rooms, save,
+  ceilingColour, defaultFloor, editable, example, hex, labels, lightingPresets, rooms, save,
   shareParams, startDesign, type Design, type Lighting, type Pair, type Role, type Room, type Theme, type Tool,
 } from "./design.ts";
 import { oklab, oklch } from "culori";
@@ -10,7 +10,7 @@ import { exportTheme, formats, sheet, type ExportFormat } from "./export.ts";
 import { icon } from "./icons.ts";
 import { room } from "./room.ts";
 import { assignmentSelect, chip, escapeText, mountCollection } from "./collection.ts";
-import { assignWeb, combinationName, combinationPigments, type Assignment, type Combination } from "./wada.ts";
+import { assignWeb, combinationName, combinationPigments, paletteCeiling, type Assignment, type Combination } from "./wada.ts";
 import {
   accentTextFix, contrastLevel, contrastResults, dashboard, formatLc, resolveWeb, textContrast, tokenLabels, webTextPairs, type Token,
 } from "./web-preview.ts";
@@ -63,10 +63,6 @@ function applyDesign(design: Design, announcement: string, trigger?: HTMLElement
   if ((surfacesChanged && mobileLayout.matches || keepWebPreviewVisible) && trigger?.closest("#palette-editor"))
     el("palette-editor").scrollIntoView({ block: "nearest" });
   el("status").textContent = announcement;
-}
-
-function paletteCeiling(combination?: Combination) {
-  return combination?.swatches[2]?.hex.toUpperCase() ?? neutral.ceiling;
 }
 
 function combinationDesign(combination: Combination) {
@@ -548,7 +544,7 @@ function exportFile(value: string, format: ExportFormat) {
   const url = URL.createObjectURL(new Blob([value], { type: json ? "application/json" : "text/css" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `tintfolio-${d.theme}.${json ? "json" : "css"}`;
+  link.download = `swatchproof-${d.theme}.${json ? "json" : "css"}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

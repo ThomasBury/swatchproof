@@ -14,7 +14,7 @@ export function mountSaved(tool: Tool, current: () => Design, restore: (design: 
   const grid = dialog.querySelector<HTMLElement>("#saved-designs")!;
   const status = dialog.querySelector<HTMLElement>("#saved-status")!;
   const save = dialog.querySelector<HTMLButtonElement>("#save-current")!;
-  const key = "tintfolio-saved-" + tool;
+  const key = "swatchproof-saved-" + tool;
   let entries: string[] = [];
   let temporary = false;
 

@@ -4,7 +4,7 @@ import { contrast } from "../../src/colour.ts";
 import { catalogue } from "../../src/design.ts";
 import namedCombinations from "../../src/named-combinations.json" with { type: "json" };
 
-const origin = "https://tintfolio.bury-thomas.workers.dev";
+const origin = process.env.SWATCHPROOF_ORIGIN ?? "https://swatchproof.com";
 const paintPilot = "/wall-paint/sage-green-and-warm-cream-living-room";
 const webPilot = "/website-colours/high-contrast-cream-and-plum-palette";
 const fill = (page: Page, surface: string) => page.locator(`[data-surface="${surface}"]`).first();
@@ -69,7 +69,7 @@ test("wheel auditions screen positions while Feature wall selection commits its 
   const ceiling = fill(page, "ceiling");
   await card(121).press("Enter");
   await expect(ceiling).toHaveCSS("fill", rgb("#555832"));
-  const session = await page.evaluate(() => sessionStorage.getItem("tintfolio-paint"));
+  const session = await page.evaluate(() => sessionStorage.getItem("swatchproof-paint"));
   const results = page.locator(".library-results");
   const frame = results.locator("..");
   await results.evaluate((node) => {
@@ -90,7 +90,7 @@ test("wheel auditions screen positions while Feature wall selection commits its 
   await wheelTo(48, "#F5F0E6");
   await expect(frame).toHaveAttribute("data-fade-top", "");
   await expect(card(121)).toHaveAttribute("aria-pressed", "true");
-  expect(await page.evaluate(() => sessionStorage.getItem("tintfolio-paint"))).toBe(session);
+  expect(await page.evaluate(() => sessionStorage.getItem("swatchproof-paint"))).toBe(session);
   await page.mouse.move(box.x - 25, pointer.y);
   await expect(ceiling).toHaveCSS("fill", rgb("#555832"));
   await page.mouse.click(pointer.x, pointer.y);
@@ -223,7 +223,7 @@ test("the feature-wall ceiling survives palette actions, reload, saved restore a
   const edit = page.getByRole("button", { name: /^Edit Ceiling, / });
   const hex = page.getByLabel("Ceiling HEX");
   await expectCeiling("#F5F0E6");
-  await page.evaluate((design) => localStorage.setItem("tintfolio-saved-paint", JSON.stringify([design])), legacy);
+  await page.evaluate((design) => localStorage.setItem("swatchproof-saved-paint", JSON.stringify([design])), legacy);
   const openSaved = () => page.getByRole("button", { name: "Saved swatches" }).click();
   const save = page.getByRole("button", { name: "Save current design" });
   await openSaved();
@@ -578,7 +578,7 @@ test("website shows adjusted and added swatches, reports rendered contrast, and 
       }
     }
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
-    expect(download.suggestedFilename()).toBe(`tintfolio-${theme}.json`);
+    expect(download.suggestedFilename()).toBe(`swatchproof-${theme}.json`);
     expect(JSON.parse(await readFile((await download.path())!, "utf8")).accent.$value.hex).toBe(properties["--accent"]);
     await close(page);
   }
@@ -889,7 +889,7 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
       const pairing = staticPage.getByRole("main").getByRole("region", { name: "Pairing guidance" });
       await expect(pairing.getByText(new RegExp(guidance))).toBeVisible();
       const heading = await staticPage.getByRole("heading", { level: 1 }).textContent();
-      await expect(staticPage).toHaveTitle(`${heading} · Tintfolio`);
+      await expect(staticPage).toHaveTitle(`${heading} · Swatchproof`);
     } finally {
       await noJs.close();
     }
@@ -900,14 +900,51 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
     if (route === "/paint/") await expect(fill(page, "ceiling")).toHaveCSS("fill", rgb("#F3E5D5"));
     else await expect(page.locator("#specimen")).toHaveCSS("background-color", rgb("#F3EADF"));
   }
-  const missing = await request.get("/unknown-tintfolio-route");
+  const missing = await request.get("/unknown-swatchproof-route");
   expect(missing.status()).toBe(404);
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
-  expect(Array.from(xml.matchAll(/<loc>(.+)<\/loc>/g), (m) => m[1])).toEqual(
-    ["/paint/", "/web/", paintPilot, webPilot].map((path) => origin + path),
-  );
+  const locs = Array.from(xml.matchAll(/<loc>(.+)<\/loc>/g), (m) => m[1]);
+  expect(locs).toHaveLength(548);
+  expect(new Set(locs).size).toBe(locs.length);
+  for (const path of ["/", "/palettes/", "/colours/", "/palettes/wada-125", "/colours/fawn", "/about", "/privacy", "/paint/", "/web/", paintPilot, webPilot])
+    expect(locs).toContain(origin + path);
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);
+  const ads = await request.get("/ads.txt");
+  const client = process.env.SWATCHPROOF_ADSENSE_CLIENT;
+  if (client) {
+    expect(ads.status()).toBe(200);
+    expect(await ads.text()).toBe(`google.com, ${client.slice(3)}, DIRECT, f08c47fec0942fa0\n`);
+  } else {
+    expect(ads.status()).toBe(404);
+  }
+});
+
+test("palette pages are readable without JavaScript and open their colours in both editors", async ({ page, browser }) => {
+  const noJs = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const staticPage = await noJs.newPage();
+    await staticPage.goto("/palettes/wada-125");
+    await expect(staticPage.getByRole("heading", { level: 1 })).toHaveText("Wada combination 125: Fawn, Cerulian Blue and Violet Blue");
+    await expect(staticPage.getByRole("region", { name: "Contrast between the colours" })).toContainText("Fawn / Violet Blue");
+    await expect(staticPage.getByRole("row", { name: /Fawn \/ Violet Blue/ })).toContainText("4.60:1");
+    await staticPage.getByRole("link", { name: "Fawn", exact: true }).click();
+    await expect(staticPage).toHaveURL("/colours/fawn");
+    await expect(staticPage.getByRole("heading", { level: 1 })).toContainText("Fawn");
+  } finally {
+    await noJs.close();
+  }
+  await page.goto("/palettes/wada-125");
+  await page.getByRole("link", { name: "Preview on a website" }).click();
+  await expect(page).toHaveURL(/\/web\/\?mode=site/);
+  await expect(page.locator("#specimen")).toHaveCSS("background-color", rgb("#D1B0A7"));
+  await page.goto("/palettes/wada-125");
+  await page.getByRole("link", { name: "Try on walls" }).click();
+  await expect(fill(page, "wall")).toHaveCSS("fill", rgb("#D1B0A7"));
+  await expect(fill(page, "feature")).toHaveCSS("fill", rgb("#0093A5"));
+  await expect(fill(page, "ceiling")).toHaveCSS("fill", rgb("#40456A"));
 });
 
 for (const route of ["paint", "web"]) {
@@ -1062,11 +1099,11 @@ for (const route of ["paint", "web"]) {
     const property = route === "paint" ? "fill" : "background-color";
     const colour = () => preview.evaluate((node, property) => getComputedStyle(node).getPropertyValue(property), property);
     const initial = await colour();
-    const original = await page.evaluate((route) => sessionStorage.getItem("tintfolio-" + route), route);
+    const original = await page.evaluate((route) => sessionStorage.getItem("swatchproof-" + route), route);
     const card = await find(page, "#48");
     await card.hover();
     await expect.poll(colour).not.toBe(initial);
-    expect(await page.evaluate((route) => sessionStorage.getItem("tintfolio-" + route), route)).toBe(original);
+    expect(await page.evaluate((route) => sessionStorage.getItem("swatchproof-" + route), route)).toBe(original);
     await expect(card).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("button", { name: "Undo palette" })).toBeDisabled();
     if (route === "web") {
