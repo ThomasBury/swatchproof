@@ -569,7 +569,7 @@ export function renderSite(collection: Combination[], named: Combination[], wada
       <section><h2>Paint colours on screen</h2>
         <p>Screens, lighting and paint finish all change how a colour looks. Use Swatchproof to narrow your choice, then test a physical sample where it will be used.</p></section>
       <section><h2>Contact</h2>
-        <p>Swatchproof is <a href="https://github.com/ThomasBury/swatchproof">open source</a>. To report a problem or suggest a palette, <a href="https://github.com/ThomasBury/swatchproof/issues">open an issue on GitHub</a>.</p></section>`,
+        <p>Swatchproof is <a href="https://github.com/ThomasBury/tintfolio">open source</a>. To report a problem or suggest a palette, <a href="https://github.com/ThomasBury/tintfolio/issues">open an issue on GitHub</a>.</p></section>`,
   });
 
   const ads = options.adsenseClient
@@ -595,7 +595,7 @@ export function renderSite(collection: Combination[], named: Combination[], wada
       ${analytics}
       ${ads}
       <section><h2>Contact</h2>
-        <p>For questions about this policy, <a href="https://github.com/ThomasBury/swatchproof/issues">open an issue on GitHub</a>.</p></section>`,
+        <p>For questions about this policy, <a href="https://github.com/ThomasBury/tintfolio/issues">open an issue on GitHub</a>.</p></section>`,
   });
 
   return pages;
