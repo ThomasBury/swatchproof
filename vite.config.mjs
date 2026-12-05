@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+import wada from "./public/wada-combinations.json" with { type: "json" };
 import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, renderSite, robotsTxt } from "./src/pages.ts";
 import { unpackCollection } from "./src/wada.ts";
 import named from "./src/named-combinations.json" with { type: "json" };
 
-const { combinations, swatches } = JSON.parse(
-  readFileSync(new URL("./public/wada-combinations.json", import.meta.url), "utf8"),
-);
+const { combinations, swatches } = wada;
 const featured = [4, 125, 344].map((number) => {
   const [id, ...indices] = combinations[number - 1];
   return { id, swatches: indices.map((index) => {

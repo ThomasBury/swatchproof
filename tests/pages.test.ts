@@ -1,19 +1,28 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { loadConfigFromFile, normalizePath } from "vite";
 import { decode, neutral } from "../src/design.ts";
 import namedCombinations from "../src/named-combinations.json" with { type: "json" };
 import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, pairResults, renderSite, robotsTxt } from "../src/pages.ts";
 import { contrast } from "../src/colour.ts";
 import { unpackCollection, type Combination } from "../src/wada.ts";
 
-const data = JSON.parse(readFileSync(new URL("../public/wada-combinations.json", import.meta.url), "utf8"));
+const wadaFile = fileURLToPath(new URL("../public/wada-combinations.json", import.meta.url));
+const data = JSON.parse(readFileSync(wadaFile, "utf8"));
 const collection = unpackCollection(data);
 const named = namedCombinations as Combination[];
 const wadaSwatches = data.swatches.map(([name, hex]: [string, string]) => ({ name, hex }));
 const options = { origin: "https://example.test", cssHref: "/assets/content.css" };
 const pages = renderSite(collection, named, wadaSwatches, options);
 const byPath = new Map(pages.map((page) => [page.path, page.html]));
+
+test("the development server tracks Wada data as a Vite config dependency", async () => {
+  const configFile = fileURLToPath(new URL("../vite.config.mjs", import.meta.url));
+  const loaded = await loadConfigFromFile({ command: "serve", mode: "development" }, configFile);
+  assert.ok(loaded?.dependencies.map(normalizePath).includes(normalizePath(wadaFile)));
+});
 
 test("the site has one unique page per palette, colour and section", () => {
   assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2);
