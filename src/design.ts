@@ -170,7 +170,7 @@ export function decode(tool: Tool, p: URLSearchParams): Design | null {
   return d;
 }
 function sessionKey(tool: Tool, preset?: string) {
-  return "tintfolio-" + tool + (preset ? location.pathname : "");
+  return "swatchproof-" + tool + (preset ? location.pathname : "");
 }
 
 export function startDesign(tool: Tool, preset?: string) {

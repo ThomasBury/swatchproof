@@ -1,12 +1,14 @@
-# Tintfolio
+# Swatchproof
 
-[Open Tintfolio](https://tintfolio.bury-thomas.workers.dev/)
+[Open Swatchproof](https://swatchproof.com/)
 
-Tintfolio is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The root page opens Wall paint.
+Swatchproof is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The home page at `/` introduces both editors.
+
+The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`) and every CSS named colour (`/css-colours/`, with a nine-step shade scale and Wada colours that go with it), plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
 
 ## Run locally
 
-Use Node 24, npm and [Just](https://just.systems/man/en/). Tintfolio uses Vite, vanilla TypeScript and Culori and serves its own fonts.
+Use Node 24, npm and [Just](https://just.systems/man/en/). Swatchproof uses Vite, vanilla TypeScript and Culori and serves its own fonts.
 
 ```sh
 just install
@@ -43,11 +45,24 @@ just check
 
 Run `just preview` and then `just measure` in another terminal for the production build’s performance check. The script measures three cold loads per editor with Lighthouse mobile emulation and simulated throttling. The budgets are 75,000 gzip bytes of initial JavaScript and 2,500 ms median largest contentful paint (LCP). Set `CHROME_PATH` to an installed browser if discovery needs a hint.
 
-The build generates both pairing pages from the editor templates. Their pairing guidance is readable without JavaScript. The site includes clean canonical URLs in its sitemap and uses the same canonicals for shared query variants.
+The build generates both pairing pages from the editor templates. Their pairing guidance is readable without JavaScript. The site includes clean canonical URLs in its sitemap and uses the same canonicals for shared query variants. `robots.txt` points to the sitemap.
+
+### Analytics and advertising
+
+Both are off unless you set a build variable. Set them in Cloudflare **Settings → Builds → Variables**.
+
+| Variable | Effect |
+| --- | --- |
+| `SWATCHPROOF_CF_BEACON_TOKEN` | Adds cookie-free Cloudflare Web Analytics to every page. Create the site in **Analytics & Logs → Web Analytics** and copy its 32-character token. |
+| `SWATCHPROOF_ADSENSE_CLIENT` | Your AdSense ID, such as `ca-pub-0000000000000000`. Adds the AdSense tag to palette and colour pages only, emits `/ads.txt` and adds the advertising section to the privacy page. The editors, home, About and Privacy pages never load ads. |
+
+Add `swatchproof.com` to your AdSense sites list. Google reads `https://swatchproof.com/ads.txt`. Check that AdSense reports it as found and that the site reaches **Ready** before you rely on ad revenue. [AdSense site management](https://support.google.com/adsense/answer/12131223) · [ads.txt crawler requirements](https://support.google.com/adsense/answer/7679060)
+
+In AdSense, use Auto ads and turn on a Google-certified consent message for the EEA, the UK and Switzerland under **Privacy & messaging**. Use the same build variables when running the browser tests. `just measure` fails on external scripts, so measure a build without these variables.
 
 ## Deploy with Cloudflare Workers
 
-The production origin is `https://tintfolio.bury-thomas.workers.dev`. Workers Static Assets serves `dist/` with a real 404 for unknown URLs. Use the existing **tintfolio** Worker’s **Settings → Builds** for the GitHub integration. [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/)
+The production origin is `https://swatchproof.com`. Register the domain in the same Cloudflare account first: `wrangler.toml` attaches it as a Workers custom domain on deploy and the deploy fails without it. The production `workers.dev` URL is off, so the site has one address. Workers Static Assets serves `dist/` with a real 404 for unknown URLs. Create the **swatchproof** Worker by connecting the repository under **Workers & Pages → Create → Import a repository**. [Workers custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/)
 
 | Setting | Value |
 | --- | --- |
@@ -57,10 +72,12 @@ The production origin is `https://tintfolio.bury-thomas.workers.dev`. Workers St
 | Build command | `npm run build` |
 | Deploy command | `npx --no-install wrangler deploy` |
 | Preview command | `npx --no-install wrangler preview` |
-| Build variables | `NODE_VERSION=24`, `TINTFOLIO_ORIGIN=https://tintfolio.bury-thomas.workers.dev` |
+| Build variables | `NODE_VERSION=24`, `SWATCHPROOF_ORIGIN=https://swatchproof.com` |
 
-Enable **Builds for Preview branches**. Native `workers.dev` Preview URLs send `X-Robots-Tag: noindex`. Wrangler is pinned in `package.json` and `package-lock.json`. Require the `build` GitHub Actions job on an up-to-date branch and require a pull request to merge to `main`, including for administrators. [Workers Previews](https://developers.cloudflare.com/workers/previews/) · [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+Enable **Builds for Preview branches**. Preview URLs stay on `workers.dev` and send `X-Robots-Tag: noindex`. Wrangler is pinned in `package.json` and `package-lock.json`. Require the `build` GitHub Actions job on an up-to-date branch and require a pull request to merge to `main`, including for administrators. [Workers Previews](https://developers.cloudflare.com/workers/previews/) · [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-Before handing over a release, check the single GitHub workflow and Cloudflare Preview on the PR. After merging, confirm one production deployment in Cloudflare and smoke-test both editors, the pilot pages and a previously shared link. If a legacy hostname is discovered, keep its redirect on the old hostname with the incoming path and query string intact.
+Before handing over a release, check the single GitHub workflow and Cloudflare Preview on the PR. After merging, confirm one production deployment in Cloudflare and smoke-test the home page, a palette page, both editors and a shared link.
 
-To roll back, open **Workers & Pages → tintfolio → Deployments**, select the last known-good version’s menu and choose **Rollback**. Confirm the new active deployment and open both editors. [Cloudflare rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+After the first production deploy, verify `swatchproof.com` as a Domain property in Google Search Console and submit `https://swatchproof.com/sitemap.xml`.
+
+To roll back, open **Workers & Pages → swatchproof → Deployments**, select the last known-good version’s menu and choose **Rollback**. Confirm the new active deployment and open both editors. [Cloudflare rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
