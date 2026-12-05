@@ -1,7 +1,10 @@
-import { readFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import wada from "./public/wada-combinations.json" with { type: "json" };
 import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, renderSite, robotsTxt } from "./src/pages.ts";
+import { imagePath, imageSvg } from "./src/images.ts";
+import { renderPngAsync } from "./src/render.ts";
 import { unpackCollection } from "./src/wada.ts";
 import named from "./src/named-combinations.json" with { type: "json" };
 
@@ -45,6 +48,40 @@ const beaconToken = process.env.SWATCHPROOF_CF_BEACON_TOKEN || undefined;
 if (beaconToken && !/^[0-9a-f]{32}$/.test(beaconToken))
   throw new Error("SWATCHPROOF_CF_BEACON_TOKEN must be the 32-character Cloudflare Web Analytics token.");
 
+const pinterestVerify = process.env.SWATCHPROOF_PINTEREST_VERIFY || undefined;
+if (pinterestVerify && !/^[0-9a-f]{32}$/.test(pinterestVerify))
+  throw new Error("SWATCHPROOF_PINTEREST_VERIFY must be the 32-character code from Pinterest's claim-website meta tag.");
+
+const imageCache = new URL("./node_modules/.cache/swatchproof-images/", import.meta.url);
+const renderInputs = createHash("sha256")
+  .update(readFileSync(new URL("./src/render.ts", import.meta.url)))
+  .update(readFileSync(new URL("./package-lock.json", import.meta.url)))
+  .digest("hex");
+
+/** Reuses a PNG when its drawing, renderer and locked font dependencies match. */
+async function shareImage(format, spec) {
+  const svg = imageSvg(format, spec);
+  const cached = new URL(createHash("sha256").update(renderInputs).update(svg).digest("hex") + ".png", imageCache);
+  try {
+    return readFileSync(cached);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const png = await renderPngAsync(svg);
+  mkdirSync(imageCache, { recursive: true });
+  const temporary = new URL(randomUUID() + ".tmp", imageCache);
+  try {
+    writeFileSync(temporary, png);
+    renameSync(temporary, cached);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+  return png;
+}
+
+const siteImages = (pages) => pages.flatMap(({ path, image }) =>
+  image ? ["og", "pin"].map((format) => [imagePath(format, path), { format, image }]) : []);
+
 const collection = unpackCollection({ combinations, swatches });
 const wadaSwatches = swatches.map(([name, hex]) => ({ name, hex }));
 const fonts = [
@@ -56,7 +93,7 @@ const contentCss = (fontUrl) =>
   fonts.map(([family, file, weight]) =>
     `@font-face { font-family: "${family}"; src: url("${fontUrl(file)}") format("woff2"); font-weight: ${weight}; font-display: swap; }\n`).join("") +
   readFileSync(new URL("./src/content.css", import.meta.url), "utf8");
-const site = (cssHref) => renderSite(collection, named, wadaSwatches, { origin, cssHref, adsenseClient, beaconToken });
+const site = (cssHref) => renderSite(collection, named, wadaSwatches, { origin, cssHref, adsenseClient, beaconToken, pinterestVerify });
 const devCss = "/@swatchproof/content.css";
 
 function pilotHtml(editor, { tool, path, title, description, preset, guidance }) {
@@ -90,13 +127,25 @@ export default defineConfig({
       },
       configureServer(server) {
         let pages;
+        let images;
         server.middlewares.use((req, res, next) => {
           const path = req.url?.split("?")[0];
           if (path === devCss) {
             res.setHeader("Content-Type", "text/css; charset=utf-8");
             return res.end(contentCss((file) => "/node_modules/" + file));
           }
-          pages ??= new Map(site(devCss).map((page) => [page.path, page.html]));
+          if (!pages) {
+            const generated = site(devCss);
+            pages = new Map(generated.map((page) => [page.path, page.html]));
+            images = new Map(siteImages(generated));
+          }
+          const share = images.get(path);
+          if (share) {
+            return shareImage(share.format, share.image).then((png) => {
+              res.setHeader("Content-Type", "image/png");
+              res.end(png);
+            }, next);
+          }
           const html = pages.get(path) ?? pages.get(path + "/");
           if (!html) return next();
           res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -119,7 +168,7 @@ export default defineConfig({
       },
       generateBundle: {
         order: "post",
-        handler(_, bundle) {
+        async handler(_, bundle) {
           for (const pilot of pilots) {
             const { tool, path } = pilot;
             const editor = bundle[`${tool}/index.html`].source.toString();
@@ -135,6 +184,15 @@ export default defineConfig({
           const css = this.emitFile({ type: "asset", name: "content.css", source: contentCss(fontFile) });
           const pages = site("/" + this.getFileName(css));
           for (const { path, html } of pages) this.emitFile({ type: "asset", fileName: pageFile(path), source: html });
+          const images = siteImages(pages);
+          // Keep the number of uncompressed rasters in memory bounded during a cold build.
+          const batchSize = 4;
+          for (let start = 0; start < images.length; start += batchSize) {
+            await Promise.all(images.slice(start, start + batchSize).map(async ([path, { format, image }]) => {
+              const source = await shareImage(format, image);
+              this.emitFile({ type: "asset", fileName: path.slice(1), source });
+            }));
+          }
           this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(origin) });
           if (adsenseClient) this.emitFile({ type: "asset", fileName: "ads.txt", source: adsTxt(adsenseClient) });
           const urls = [...pages.map(({ path }) => path), "/paint/", "/web/", ...pilots.map(({ path }) => path)]

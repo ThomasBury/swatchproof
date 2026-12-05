@@ -947,6 +947,30 @@ test("palette pages are readable without JavaScript and open their colours in bo
   await expect(fill(page, "ceiling")).toHaveCSS("fill", rgb("#40456A"));
 });
 
+test("palette and colour pages link to their generated share images", async ({ page, request }) => {
+  for (const path of ["/palettes/wada-125", "/colours/fawn", "/css-colours/navy"]) {
+    await page.goto(path);
+    const landscape = `/images/og${path}.png`;
+    const portrait = `/images/pin${path}.png`;
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", origin + landscape);
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630");
+    const href = await page.getByRole("link", { name: "Save to Pinterest" }).getAttribute("href");
+    const pin = new URL(href!);
+    expect(pin.origin).toBe("https://www.pinterest.com");
+    expect(pin.searchParams.get("url")).toBe(origin + path);
+    expect(pin.searchParams.get("media")).toBe(origin + portrait);
+    for (const [image, width, height] of [[landscape, 1200, 630], [portrait, 1000, 1500]] as const) {
+      const response = await request.get(image);
+      expect(response.ok()).toBe(true);
+      expect(response.headers()["content-type"]).toMatch(/^image\/png/);
+      const png = await response.body();
+      expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
+    }
+  }
+});
+
 for (const route of ["paint", "web"]) {
   test(route + " recovers from empty searches without discarding the other criteria", async ({ page }) => {
     await page.goto("/" + route + "/");

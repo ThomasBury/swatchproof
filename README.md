@@ -47,6 +47,12 @@ Run `just preview` and then `just measure` in another terminal for the productio
 
 The build generates both pairing pages from the editor templates. Their pairing guidance is readable without JavaScript. The site includes clean canonical URLs in its sitemap and uses the same canonicals for shared query variants. `robots.txt` points to the sitemap.
 
+### Share images
+
+Each palette, Wada colour, and CSS colour page gets a landscape preview for shared links and a portrait image for **Save to Pinterest**. The build renders both PNGs from the page’s swatches and bundled fonts. Dev and production builds reuse cached images in `node_modules/.cache/swatchproof-images/`.
+
+To claim `swatchproof.com` on Pinterest using an HTML tag, set `SWATCHPROOF_PINTEREST_VERIFY` in Cloudflare **Settings → Builds → Variables** to the 32-character value of the tag’s `content` attribute. The save links work without this variable. [Claim your website on Pinterest](https://help.pinterest.com/en/business/article/claim-your-website)
+
 ### Analytics and advertising
 
 Both are off unless you set a build variable. Set them in Cloudflare **Settings → Builds → Variables**.
