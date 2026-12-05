@@ -62,11 +62,11 @@ In AdSense, use Auto ads and turn on a Google-certified consent message for the 
 
 ## Deploy with Cloudflare Workers
 
-The production origin is `https://swatchproof.com`. Register the domain in the same Cloudflare account first: `wrangler.toml` attaches it as a Workers custom domain on deploy and the deploy fails without it. The production `workers.dev` URL is off, so the site has one address. Workers Static Assets serves `dist/` with a real 404 for unknown URLs. Create the **swatchproof** Worker by connecting the repository under **Workers & Pages → Create → Import a repository**. [Workers custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/)
+The production origin is `https://swatchproof.com`. Register the domain in the same Cloudflare account first: `wrangler.toml` attaches it as a Workers custom domain on deploy and the deploy fails without it. The production `workers.dev` URL is off, so the site has one address. Workers Static Assets serves `dist/` with a real 404 for unknown URLs. To set up the **tintfolio** Worker, connect the repository under **Workers & Pages → Create → Import a repository**. [Workers custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/)
 
 | Setting | Value |
 | --- | --- |
-| Git repository | `ThomasBury/tintfolio` |
+| Git repository | `ThomasBury/swatchproof` |
 | Production branch | `main` |
 | Root directory | Repository root |
 | Build command | `npm run build` |
@@ -80,4 +80,4 @@ Before handing over a release, check the single GitHub workflow and Cloudflare P
 
 After the first production deploy, verify `swatchproof.com` as a Domain property in Google Search Console and submit `https://swatchproof.com/sitemap.xml`.
 
-To roll back, open **Workers & Pages → swatchproof → Deployments**, select the last known-good version’s menu and choose **Rollback**. Confirm the new active deployment and open both editors. [Cloudflare rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+To roll back, open **Workers & Pages → tintfolio → Deployments**, select the last known-good version’s menu and choose **Rollback**. Confirm the new active deployment and open both editors. [Cloudflare rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
