@@ -15,7 +15,7 @@ just install
 just serve
 ```
 
-Open the URL Vite prints. Run `just` to list commands or `just serve 5174` to choose a different port.
+Open the URL Vite prints. Run `just` to list commands or `just serve 5174` to choose a different port
 
 ## Using the studios
 
