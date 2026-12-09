@@ -13,6 +13,7 @@ export interface Swatch {
 }
 export interface Combination {
   id: number | string;
+  slug?: string;
   swatches: Swatch[];
   note?: string;
   starter?: number;

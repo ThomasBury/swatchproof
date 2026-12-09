@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import wada from "./public/wada-combinations.json" with { type: "json" };
-import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, renderSite, robotsTxt } from "./src/pages.ts";
+import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, paintPilotPath, renderSite, robotsTxt, webPilotPath } from "./src/pages.ts";
 import { imagePath, imageSvg } from "./src/images.ts";
 import { renderPngAsync } from "./src/render.ts";
 import { unpackCollection } from "./src/wada.ts";
@@ -20,7 +20,9 @@ const featured = [4, 125, 344].map((number) => {
 const pilots = [
   {
     tool: "paint",
-    path: "/wall-paint/sage-green-and-warm-cream-living-room",
+    path: paintPilotPath,
+    palette: "/palettes/nordic-limewash",
+    paletteName: "Nordic Limewash",
     title: "Sage green and warm cream for a living room",
     description: "Try soft sage walls and a warm cream ceiling under three light settings.",
     preset: "mode=pair&room=living&pair=ceiling&wall=A9B39E&ceiling=F3E5D5&lighting=north",
@@ -28,7 +30,9 @@ const pilots = [
   },
   {
     tool: "web",
-    path: "/website-colours/high-contrast-cream-and-plum-palette",
+    path: webPilotPath,
+    palette: "/palettes/developer-docs",
+    paletteName: "Developer Docs",
     title: "High-contrast cream and plum for websites",
     description: "Preview cream and deep plum on a dashboard with teal buttons and cream input surfaces.",
     preset: "mode=site&background=F3EADF&text=492E46&accent=35615E&onAccent=FFFFFF&theme=light",
@@ -96,8 +100,8 @@ const contentCss = (fontUrl) =>
 const site = (cssHref) => renderSite(collection, named, wadaSwatches, { origin, cssHref, adsenseClient, beaconToken, pinterestVerify });
 const devCss = "/@swatchproof/content.css";
 
-function pilotHtml(editor, { tool, path, title, description, preset, guidance }) {
-  const pairing = `<section class="pairing" aria-labelledby="pairing-title"><h2 id="pairing-title">Pairing guidance</h2><p>${escape(guidance)}</p><a href="/${tool}/">Open the ${tool === "paint" ? "Wall paint" : "Website colours"} studio</a></section>`;
+function pilotHtml(editor, { tool, path, palette, paletteName, title, description, preset, guidance }) {
+  const pairing = `<section class="pairing" aria-labelledby="pairing-title"><h2 id="pairing-title">Pairing guidance</h2><p>${escape(guidance)}</p><p><a href="/${tool}/">Open the ${tool === "paint" ? "Wall paint" : "Website colours"} studio</a> · <a href="${escape(palette)}">${escape(paletteName)} palette</a></p></section>`;
   const html = editor
     .replace(/(<title>|property="og:title" content=")[^"<]+/g, `$1${escape(title)} · Swatchproof`)
     .replace(/((?:name|property)="(?:og:)?description"\s+content=")[^"]+/g, `$1${escape(description)}`)

@@ -1923,11 +1923,13 @@ button.swap-pair {
   }
 }
 .site-links {
+  flex-wrap: wrap;
   margin: 8px auto 24px;
   font-size: 13px;
   color: var(--muted);
 }
 .site-links a {
+  padding-inline: 0;
   color: inherit;
 }
 @media (max-width: 360px) {
@@ -1943,5 +1945,9 @@ button.swap-pair {
   }
   [data-tool] .top nav a[href] {
     padding-inline: 4px;
+  }
+  /* Keep the five site links on one row so the studio's 320-pixel layout keeps its height. */
+  .site-links {
+    gap: 2px;
   }
 }

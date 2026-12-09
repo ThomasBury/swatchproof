@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfigFromFile, normalizePath } from "vite";
 import { decode, neutral } from "../src/design.ts";
 import namedCombinations from "../src/named-combinations.json" with { type: "json" };
-import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, pairResults, renderSite, robotsTxt } from "../src/pages.ts";
+import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, paintPilotPath, pairResults, palettePath, renderSite, robotsTxt, webPilotPath } from "../src/pages.ts";
 import { contrast } from "../src/colour.ts";
 import { unpackCollection, type Combination } from "../src/wada.ts";
 
@@ -37,10 +37,72 @@ test("the site has one unique page per palette, colour and section", () => {
 });
 
 test("every internal link points to a generated page, an editor or a static file", () => {
-  const known = new Set([...byPath.keys(), "/paint/", "/web/", "/wada-license.txt", "/licences.txt", "/mark.svg"]);
+  const known = new Set([...byPath.keys(), "/paint/", "/web/", paintPilotPath, webPilotPath, "/wada-license.txt", "/licences.txt", "/mark.svg"]);
   for (const { path, html } of pages)
     for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g))
       assert.ok(known.has(href) || href.startsWith("/assets/"), `${path} links to ${href}`);
+});
+
+test("every curated palette has a rationale note, structured tags, readable pigment names and a stable slug", () => {
+  assert.equal(named.length, 32);
+  for (const combination of named) {
+    assert.equal(typeof combination.id, "string");
+    assert.doesNotMatch(String(combination.id), /^Pantone /);
+    assert.ok(combination.note && combination.note.trim().length > 10, String(combination.id));
+    assert.ok(combination.tags, String(combination.id));
+    assert.ok(["Calm", "Bold", "Focused"].includes(combination.tags.mood ?? ""), String(combination.id));
+    assert.equal(combination.tags.era, "Contemporary", String(combination.id));
+    assert.equal(typeof combination.tags.warmNeutral, "boolean", String(combination.id));
+    assert.ok(Array.isArray(combination.tags.use) && combination.tags.use.length > 0, String(combination.id));
+    assert.ok(combination.tags.use.every((entry) => typeof entry === "string" && entry.trim().length > 0), String(combination.id));
+    for (const swatch of combination.swatches) {
+      assert.doesNotMatch(swatch.name, /^(?:P )?\d+(?:-\d+)? (?:C|U|TCX|TPG|TN)$/i, `${combination.id}: ${swatch.name}`);
+    }
+    assert.ok(byPath.has(palettePath(combination)), palettePath(combination));
+  }
+  assert.ok(byPath.has("/palettes/pantone-532-c-p-1-1-c-232-u"));
+  assert.match(byPath.get("/palettes/pantone-532-c-p-1-1-c-232-u")!, /<h1>Midnight Ink &amp; Orchid Pink colour palette<\/h1>/);
+});
+
+test("colour and palette pages connect curated palettes, CSS colour codes and repository links", () => {
+  assert.match(byPath.get("/colours/white")!, /href="\/palettes\/developer-docs"/);
+  assert.match(byPath.get("/css-colours/white")!, /href="\/palettes\/developer-docs"/);
+  assert.match(byPath.get("/css-colours/orchid")!, /href="\/palettes\/malachite-orchid"/);
+  assert.match(byPath.get("/palettes/developer-docs")!, /href="\/colours\/white">Paper white<\/a>/);
+  assert.match(byPath.get("/palettes/malachite-orchid")!, /href="\/css-colours\/orchid">Orchid<\/a>/);
+  assert.match(byPath.get("/palettes/nordic-limewash")!, new RegExp(`href="${paintPilotPath}"`));
+  assert.match(byPath.get("/palettes/developer-docs")!, new RegExp(`href="${webPilotPath}"`));
+  for (const path of ["/about", "/privacy"]) {
+    const html = byPath.get(path)!;
+    assert.match(html, /https:\/\/github\.com\/ThomasBury\/swatchproof/);
+    assert.doesNotMatch(html, /tintfolio/);
+  }
+});
+
+test("every sitemap URL is reachable via internal links starting from the homepage", () => {
+  const paintHtml = readFileSync(new URL("../paint/index.html", import.meta.url), "utf8");
+  const webHtml = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  const graph = new Map<string, string>([
+    ...byPath.entries(),
+    ["/paint/", paintHtml],
+    ["/web/", webHtml],
+    [paintPilotPath, paintHtml],
+    [webPilotPath, webHtml],
+  ]);
+  const sitemapUrls = new Set([...pages.map(({ path }) => path), "/paint/", "/web/", paintPilotPath, webPilotPath]);
+  const visited = new Set<string>(["/"]);
+  const queue = ["/"];
+  while (queue.length) {
+    const current = queue.shift()!;
+    const html = graph.get(current) ?? "";
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) {
+      if (sitemapUrls.has(href) && !visited.has(href)) {
+        visited.add(href);
+        queue.push(href);
+      }
+    }
+  }
+  assert.deepEqual(visited, sitemapUrls);
 });
 
 test("editor links open the palette's own colours", () => {
