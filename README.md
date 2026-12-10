@@ -4,7 +4,7 @@
 
 Swatchproof is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The home page at `/` introduces both editors.
 
-The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`) and every CSS named colour (`/css-colours/`, with a nine-step shade scale and Wada colours that go with it), plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
+The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`) and every CSS named colour (`/css-colours/`, with a nine-step shade scale and Wada colours that go with it), thematic palette collections (`/palettes/collections/`) such as warm neutrals or dark-mode interfaces, plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
 
 ## Run locally
 
@@ -32,7 +32,7 @@ Each editor remembers the last design in the browser tab. A valid share URL take
 
 Paint suggestions adjust OKLCH lightness and chroma, then map each suggestion into sRGB before checking for duplicates. Web contrast also uses the final sRGB values. It checks body and large text against AA and AAA and required borders and icons against 3:1 AA. Pass decisions use the full ratio. For example, `#777773` on white displays 4.50:1 and fails body AA. [W3C text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [W3C non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
-The 348 numbered palettes keep Sanzo Wada’s swatch names, HEX values and swatch order from upstream revision `c142bd0bc8049ea48db4da5eb397981f047e8ef4`. Bold and Warm Neutral use reviewed tags on curated palettes. [Starting palettes](src/examples.json) · [Named palettes](src/named-combinations.json) · [Wada dataset](https://github.com/mattdesl/dictionary-of-colour-combinations/tree/c142bd0bc8049ea48db4da5eb397981f047e8ef4) · [MIT notice](public/wada-license.txt)
+The 348 numbered palettes keep Sanzo Wada’s swatch names, HEX values and swatch order from upstream revision `c142bd0bc8049ea48db4da5eb397981f047e8ef4`. Bold and Warm Neutral use reviewed tags on curated palettes and on Wada palettes, which are seeded from OKLCH chroma and hue and checked by hand. [Starting palettes](src/examples.json) · [Named palettes](src/named-combinations.json) · [Wada style tags](src/wada-tags.json) · [Collections](src/collections-data.json) · [Wada dataset](https://github.com/mattdesl/dictionary-of-colour-combinations/tree/c142bd0bc8049ea48db4da5eb397981f047e8ef4) · [MIT notice](public/wada-license.txt)
 
 ## Verify a release
 

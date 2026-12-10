@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadConfigFromFile, normalizePath } from "vite";
 import { decode, neutral } from "../src/design.ts";
+import collectionsData from "../src/collections-data.json" with { type: "json" };
 import namedCombinations from "../src/named-combinations.json" with { type: "json" };
 import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, paintPilotPath, pairResults, palettePath, renderSite, robotsTxt, webPilotPath } from "../src/pages.ts";
 import { contrast } from "../src/colour.ts";
@@ -24,8 +25,19 @@ test("the development server tracks Wada data as a Vite config dependency", asyn
   assert.ok(loaded?.dependencies.map(normalizePath).includes(normalizePath(wadaFile)));
 });
 
+test("featured Wada palettes keep their Style tags and the dev server tracks the M1 data", async () => {
+  const configFile = fileURLToPath(new URL("../vite.config.mjs", import.meta.url));
+  const loaded = (await loadConfigFromFile({ command: "serve", mode: "development" }, configFile))!;
+  const dependencies = loaded.dependencies.map(normalizePath);
+  for (const file of ["../src/wada-tags.json", "../src/collections-data.json"])
+    assert.ok(dependencies.includes(normalizePath(fileURLToPath(new URL(file, import.meta.url)))), file);
+  const featured = (loaded.config.define as { __FEATURED_COMBINATIONS__: Combination[] }).__FEATURED_COMBINATIONS__;
+  assert.ok(featured.length > 0);
+  for (const combination of featured) assert.deepEqual(combination, collection[(combination.id as number) - 1]);
+});
+
 test("the site has one unique page per palette, colour and section", () => {
-  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2);
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length);
   assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
   assert.equal(pageFile("/"), "index.html");
   assert.equal(pageFile("/palettes/"), "palettes/index.html");

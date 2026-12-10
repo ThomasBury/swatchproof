@@ -9,13 +9,8 @@ import { unpackCollection } from "./src/wada.ts";
 import named from "./src/named-combinations.json" with { type: "json" };
 
 const { combinations, swatches } = wada;
-const featured = [4, 125, 344].map((number) => {
-  const [id, ...indices] = combinations[number - 1];
-  return { id, swatches: indices.map((index) => {
-    const [name, hex] = swatches[index];
-    return { name, hex };
-  }) };
-});
+const collection = unpackCollection({ combinations, swatches });
+const featured = [4, 125, 344].map((number) => collection[number - 1]);
 
 const pilots = [
   {
@@ -86,7 +81,6 @@ async function shareImage(format, spec) {
 const siteImages = (pages) => pages.flatMap(({ path, image }) =>
   image ? ["og", "pin"].map((format) => [imagePath(format, path), { format, image }]) : []);
 
-const collection = unpackCollection({ combinations, swatches });
 const wadaSwatches = swatches.map(([name, hex]) => ({ name, hex }));
 const fonts = [
   ["DM Sans", "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2", "100 1000"],
