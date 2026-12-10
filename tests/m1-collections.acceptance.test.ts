@@ -44,7 +44,7 @@ const required = <T>(value: T | undefined, filename: string): T => {
 };
 const hrefs = (html: string) => [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, text]) => ({ href, text: text.replace(/<[^>]*>/g, "").trim() }));
 const unescapeHtml = (value: string) => value.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">");
-const decodedLink = (href: string, tool: "paint" | "web") => decode(tool, new URLSearchParams(new URL(href, "https://example.test").search));
+const decodedLink = (href: string, tool: "paint" | "web") => decode(tool, new URLSearchParams(new URL(unescapeHtml(href), "https://example.test").search));
 
 test("collection data follows the approved shape, ranges and palette references", () => {
   const collections = required(collectionsValue, "collections-data.json");
