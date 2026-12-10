@@ -117,6 +117,18 @@ test("every sitemap URL is reachable via internal links starting from the homepa
   assert.deepEqual(visited, sitemapUrls);
 });
 
+test("every palette in a website collection opens Website colours with an accent", () => {
+  const byId = new Map([...named, ...collection].map((combination) => [combination.id, combination]));
+  for (const { slug, studio, palettes } of collectionsData) {
+    if (studio !== "web") continue;
+    for (const id of palettes) {
+      const params = new URL(editorLinks(byId.get(id)!).web, options.origin).searchParams;
+      assert.equal(params.get("mode"), "site", `${slug}: palette ${id} opens without an accent`);
+      assert.ok(params.has("accent"), `${slug}: palette ${id} has no accent`);
+    }
+  }
+});
+
 test("editor links open the palette's own colours", () => {
   const combination = collection[124];
   const links = editorLinks(combination);
