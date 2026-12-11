@@ -510,6 +510,9 @@ function cssColourPage(
   const [{ item: wada, distance }] = nearest(hex, wadaSwatches);
   const targetHexes = new Set([hex, upper(wada.hex)]);
   const palettes = all.filter(({ swatches }) => swatches.some((other) => targetHexes.has(upper(other.hex))));
+  const matchedNames = [...new Map([[hex, name], [upper(wada.hex), wada.name]])]
+    .filter(([value]) => palettes.some(({ swatches }) => swatches.some((other) => upper(other.hex) === value)))
+    .map(([, label]) => escapeHtml(label)).join(" or ");
   const partners = new Map<string, Swatch>();
   for (const { swatches } of palettes)
     for (const other of swatches)
@@ -552,7 +555,7 @@ function cssColourPage(
           `<tr><th scope="row">${chip(hex)}${chip(other.hex)} ${swatchLink(other, wadaHexes, cssHexes, other.name)}</th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td>${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
       </table></div>
     </section>
-    ${palettes.length ? `<section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${escapeHtml(wada.name)}</h2>${cards(palettes.slice(0, 12))}</section>` : ""}
+    ${palettes.length ? `<section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${matchedNames}</h2>${cards(palettes.slice(0, 12))}</section>` : ""}
     <section aria-labelledby="scale-title"><h2 id="scale-title">Shades and tints of ${escapeHtml(name)}</h2>
       <p>Nine lightness steps in OKLCH that keep the hue of ${escapeHtml(name)}. Chroma is reduced only where sRGB cannot show it.</p>
       <ul class="swatches">${scale.map(({ step, hex: value }) =>
