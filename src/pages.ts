@@ -464,8 +464,8 @@ function colourPage(
         <tr><th scope="row">Black text</th><td>${ratioText(black)} · body text AA ${pass(black >= 4.5)}</td></tr>
       </tbody></table>
     </section>
-    <section aria-labelledby="partners-title"><h2 id="partners-title">Wada's partners for ${escapeHtml(name)}, by contrast</h2>
-      <p>Every colour paired with ${escapeHtml(name)}, ranked by contrast. Pairs at 4.5:1 or more work for body text.</p>
+    <section aria-labelledby="partners-title"><h2 id="partners-title">Colours paired with ${escapeHtml(name)}, by contrast</h2>
+      <p>Every colour that shares a Wada combination or curated palette with ${escapeHtml(name)}, ranked by contrast. Pairs at 4.5:1 or more work for body text.</p>
       <div class="scroll"><table>
         <thead><tr><th scope="col">Colour</th><th scope="col">HEX</th><th scope="col">Ratio</th><th scope="col">Body text AA</th></tr></thead>
         <tbody>${ranked.map(({ other, ratio }) =>
@@ -548,7 +548,7 @@ function cssColourPage(
       </tbody></table>
     </section>
     <section aria-labelledby="partners-title"><h2 id="partners-title">Colours that go with ${escapeHtml(name)}</h2>
-      <p>The closest colour in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite> is <a href="${colourPath(wada.name)}">${escapeHtml(wada.name)}</a> (${upper(wada.hex)}), ${closeness(distance)}. These are the colours paired with it, ranked by their contrast with ${escapeHtml(name)} itself.</p>
+      <p>The closest colour in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite> is <a href="${colourPath(wada.name)}">${escapeHtml(wada.name)}</a> (${upper(wada.hex)}), ${closeness(distance)}. These are the other colours from palettes that contain ${matchedNames}, ranked by their contrast with ${escapeHtml(name)} itself.</p>
       <div class="scroll"><table>
         <thead><tr><th scope="col">Colour</th><th scope="col">HEX</th><th scope="col">Contrast with ${escapeHtml(name)}</th><th scope="col">Body text AA</th></tr></thead>
         <tbody>${ranked.map(({ other, ratio }) =>
