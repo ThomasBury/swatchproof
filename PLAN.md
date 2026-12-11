@@ -98,6 +98,8 @@ Complete and validate one milestone at a time using `just check`.
 
 ### Milestone 0 — Codebase data hygiene and encyclopedia unification (P0)
 
+**Status:** Complete. Every deliverable below is implemented (PR #16).
+
 **Objective:** Fix the data and internal-linking disconnects between `src/named-combinations.json`, `src/examples.json`, and `src/pages.ts` before adding new collections or guides.
 
 **Dependencies:** None.
