@@ -61,7 +61,7 @@ The site is organized around four complementary pillars. Any change must build o
 - **Existing capabilities:** 348 combinations from Sanzo Wada's *A Dictionary of Color Combinations* (`public/wada-combinations.json`) and 32 named palettes (`src/named-combinations.json`), plus 6 studio starter examples (`src/examples.json`). Each palette page (`/palettes/wada-1`..`wada-348` and `/palettes/<slug>`) renders HEX, RGB, and OKLCH values, unrounded WCAG 2.2 pairwise contrast tables (`pairResults`), automatic website role assignments (`assignWeb`), `:root` CSS custom properties, related palettes sharing HEX values, 1200×630 Open Graph and 1000×1500 Pinterest PNGs, and one-click links to `/paint/` and `/web/`.
 - **Identified gaps to fix:**
   - *Fixed in Milestone 0:* 28 of the 32 entries in `src/named-combinations.json` lacked `note` rationales and 27 lacked `tags`; 10 entries (`lines 176–262`) used raw Pantone strings as titles.
-  - No curated thematic collection pages exist yet, and the studio `Style` filter matches only 16 `Bold` and 8 `Warm Neutral` palettes, all from the 32 curated palettes, because the 348 Wada palettes carry no Style tags.
+  - *Fixed in Milestone 1:* no curated thematic collection pages existed, and the studio `Style` filter matched only 16 `Bold` and 8 `Warm Neutral` palettes, all from the 32 curated palettes, because the 348 Wada palettes carried no Style tags.
 
 ### C. Colour Encyclopedia (`/colours/` and `/css-colours/`)
 
@@ -128,6 +128,16 @@ Complete and validate one milestone at a time using `just check`.
 **Objective:** Help users find palettes by aesthetic, mood, room, or interface use case both on static collection pages and inside the studio `Explore` drawer.
 
 **Dependencies:** Milestone 0.
+
+**Risk:** Medium. **PR unit:** M1, stacked on the Milestone 0 branch (`feat/encyclopedia-unification`).
+
+**Approved decisions (2026-12-09)** — these define the interface tests target:
+- **Collection data:** `src/collections-data.json` is a JSON array of 8–10 objects `{ "slug", "title", "description", "intro", "studio", "palettes" }`. `slug` is unique lowercase kebab-case; `studio` is `"paint"` or `"web"`; `palettes` holds 6–12 unique `Combination["id"]` values: numbers are Wada IDs (1–348), strings are `id`s from `src/named-combinations.json`.
+- **Collection URLs:** an index at `/palettes/collections/` listing every collection, and one page per collection at `/palettes/collections/<slug>`, both returned by `renderSite` (signature unchanged), with breadcrumbs `Palettes › Collections`. No collection slug or index may collide with an existing palette URL.
+- **Collection page content:** an `<h1>` with the collection title, the editorial `intro`, a link to every member palette's `palettePath`, and for every member a `Try on walls` link to `/paint/?…` and a `Preview on a website` link to `/web/?…` that decode to that palette's colours; one `ImageSpec` share image per collection page (none on the index).
+- **Surfacing:** `/` and `/palettes/` link to every collection page; every palette page links to every collection that contains it.
+- **Wada Style tags:** reviewed Wada ID lists in `src/wada-tags.json` as `{ "bold": number[], "warmNeutral": number[] }`, seeded from an OKLCH rule and checked by hand; `public/wada-combinations.json` stays unchanged. `unpackCollection` adds `mood: "Bold"` to Wada combinations listed in `bold` and `warmNeutral: true` to those listed in `warmNeutral`, keeping `era: "Early Shōwa"`.
+- **"Genuinely useful" filters:** in both `/paint/` and `/web/`, the Explore drawer's `Style: Bold` and `Style: Warm Neutral` filters (all sources, any swatch count) each match at least 24 palettes (one full results page), and every match carries the selected tag.
 
 **Deliverables:**
 1. **Version-controlled collection definitions (`src/collections-data.json` or typed module):**
@@ -261,4 +271,4 @@ Do not:
 ## 8. Open decisions to confirm before implementation
 
 1. **Pantone-named palettes in `src/named-combinations.json` (`lines 176–262`):** Keep their existing `/palettes/pantone-...` URLs via an explicit `slug` field while giving them human display titles and editorial notes (recommended for zero broken links), or rename their slugs and configure 301 redirects? **Resolved in Milestone 0:** kept the existing URLs through the `slug` field.
-2. **Collection URL path prefix:** Host thematic collections at `/palettes/collections/<slug>` (or `/collections/<slug>`) linked under the `Palettes` navigation pillar?
+2. **Collection URL path prefix:** Host thematic collections at `/palettes/collections/<slug>` (or `/collections/<slug>`) linked under the `Palettes` navigation pillar? **Resolved 2026-12-09:** `/palettes/collections/<slug>` (see Milestone 1).

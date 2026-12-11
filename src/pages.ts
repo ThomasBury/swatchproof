@@ -3,7 +3,19 @@ import { contrast, neutralText, toHex } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
 import { example, shareParams } from "./design.ts";
 import { imagePath, imageSizes, type ImageSpec } from "./images.ts";
+import collectionsData from "./collections-data.json" with { type: "json" };
 import { assignWeb, combinationName, paletteCeiling, type Combination, type Swatch } from "./wada.ts";
+
+/** A curated thematic collection of existing palettes, defined in collections-data.json. */
+export interface Collection {
+  slug: string;
+  title: string;
+  description: string;
+  intro: string;
+  studio: "paint" | "web";
+  palettes: Combination["id"][];
+}
+const collections = collectionsData as Collection[];
 
 export interface SiteOptions {
   origin: string;
@@ -31,6 +43,10 @@ export const palettePath = ({ id, slug: custom }: Combination) =>
 export const paintPilotPath = "/wall-paint/sage-green-and-warm-cream-living-room";
 export const webPilotPath = "/website-colours/high-contrast-cream-and-plum-palette";
 const colourPath = (name: string) => `/colours/${slug(name)}`;
+const collectionsPath = "/palettes/collections/";
+const collectionPath = ({ slug: name }: Collection) => collectionsPath + name;
+const collectionLinks = (list: Collection[]) =>
+  list.map((collection) => `<a href="${collectionPath(collection)}">${escapeHtml(collection.title)}</a>`).join(" · ");
 const cssPath = (keyword: string) => `/css-colours/${keyword}`;
 const upper = (hex: string) => hex.toUpperCase();
 const ratioText = (ratio: number) => ratio.toFixed(2) + ":1";
@@ -261,17 +277,17 @@ function shell(options: SiteOptions, page: {
 `;
 }
 
-function card(combination: Combination) {
+function card(combination: Combination, after = "") {
   const names = combination.swatches.map(nameOf);
   return `<li><a class="card" href="${palettePath(combination)}">
     <span class="band" aria-hidden="true">${combination.swatches.map(({ hex }) => chip(hex)).join("")}</span>
     <b>${escapeHtml(combinationName(combination))}</b>
     <small>${escapeHtml(names.join(" · "))}</small>
-  </a></li>`;
+  </a>${after}</li>`;
 }
 
 const cards = (combinations: Combination[]) =>
-  `<ul class="cards">${combinations.map(card).join("")}</ul>`;
+  `<ul class="cards">${combinations.map((combination) => card(combination)).join("")}</ul>`;
 
 function swatchLink(swatch: Swatch, wadaHexes: Map<string, Swatch>, cssHexes: Map<string, CssColour>, label = nameOf(swatch)) {
   const text = escapeHtml(label);
@@ -354,6 +370,7 @@ function palettePage(
   all: Combination[],
   wadaHexes: Map<string, Swatch>,
   cssHexes: Map<string, CssColour>,
+  memberOf: Collection[],
   options: SiteOptions,
 ): Page {
   const path = palettePath(combination);
@@ -383,6 +400,7 @@ function palettePage(
       `<span style="background:${upper(swatch.hex)};color:${neutralText(swatch.hex)}"><b>${escapeHtml(nameOf(swatch))}</b>${upper(swatch.hex)}</span>`).join("")}</div>
     <p class="actions"><a class="button" href="${escapeHtml(links.web)}">Preview on a website</a> <a class="button outline" href="${escapeHtml(links.paint)}">Try on walls</a> ${pinLink(options, path, description)}</p>
     ${pilotGuide}
+    ${memberOf.length ? `<p class="note">In ${memberOf.length === 1 ? "the collection" : "the collections"} ${collectionLinks(memberOf)}</p>` : ""}
     <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>${codesTable(combination.swatches, wadaHexes, cssHexes)}</section>
     ${contrastSection(combination.swatches)}
     ${webSection(combination, links)}
@@ -564,11 +582,47 @@ function cssColourPage(
   };
 }
 
+const studioNames = { paint: "Wall paint", web: "Website colours" } as const;
+
+function collectionPage(collection: Collection, members: Combination[], options: SiteOptions): Page {
+  const path = collectionPath(collection);
+  const { title, description, intro, studio } = collection;
+  const items = members.map((combination) => {
+    const links = editorLinks(combination);
+    const paint = `<a href="${escapeHtml(links.paint)}">Try on walls</a>`;
+    const web = `<a href="${escapeHtml(links.web)}">Preview on a website</a>`;
+    return card(combination, `<p class="card-actions">${studio === "paint" ? `${paint} · ${web}` : `${web} · ${paint}`}</p>`);
+  }).join("");
+  const body = `
+    <div class="intro"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p></div>
+    <p class="note">${members.length} palettes, best previewed in <a href="/${studio}/">${studioNames[studio]}</a>. Open a palette for its codes and contrast checks, or send it straight to a studio.</p>
+    <ul class="cards with-actions">${items}</ul>
+    <p><a href="${collectionsPath}">All collections</a> · <a href="/palettes/">All palettes</a></p>`;
+  const swatches = [...new Map(members.map(({ swatches: [first] }) => [upper(first.hex), first])).values()].slice(0, 5);
+  const share: ImageSpec = {
+    title,
+    subtitle: `${members.length} palettes`,
+    swatches: swatches.map((swatch) => ({ name: nameOf(swatch), hex: upper(swatch.hex) })),
+    strip: [...new Set(members.flatMap(({ swatches: all }) => all.map(({ hex }) => upper(hex))))],
+  };
+  return {
+    path,
+    image: share,
+    html: shell(options, { path, title: `${title} colour palettes`, description, body, ads: true, share,
+      crumbs: [["Palettes", "/palettes/"], ["Collections", collectionsPath], [title, path]] }),
+  };
+}
+
 export function renderSite(collection: Combination[], named: Combination[], wadaSwatches: Swatch[], options: SiteOptions): Page[] {
   const wadaHexes = new Map(wadaSwatches.map((swatch) => [upper(swatch.hex), swatch]));
   const css = cssColours();
   const cssHexes = new Map(css.map((colour) => [upper(colour.hex), colour]));
   const all = [...named, ...collection];
+  const byId = new Map(all.map((combination) => [combination.id, combination]));
+  // Skip IDs missing from the given palettes so partial sites still render; tests check that the real data resolves.
+  const members = new Map(collections.map((entry) =>
+    [entry, entry.palettes.flatMap((id) => byId.get(id) ?? [])]));
+  const memberOf = (combination: Combination) => collections.filter(({ palettes }) => palettes.includes(combination.id));
   const pages: Page[] = [];
   const add = (path: string, page: Omit<Parameters<typeof shell>[1], "path">) =>
     pages.push({ path, html: shell(options, { path, ...page }) });
@@ -587,7 +641,9 @@ export function renderSite(collection: Combination[], named: Combination[], wada
       </ul>
       <section aria-labelledby="featured-title"><h2 id="featured-title">Palettes to start from</h2>${cards(named.slice(0, 8))}
         <p><a href="/palettes/">Browse all 380 palettes</a> · <a href="/colours/">Browse the 159 Wada colours</a> · <a href="/css-colours/">Browse the CSS colour names</a></p>
-        <p>Pairing guides: <a href="${paintPilotPath}">Sage green and warm cream for a living room</a> · <a href="${webPilotPath}">High-contrast cream and plum for websites</a></p></section>`,
+        <p>Pairing guides: <a href="${paintPilotPath}">Sage green and warm cream for a living room</a> · <a href="${webPilotPath}">High-contrast cream and plum for websites</a></p></section>
+      <section aria-labelledby="collections-title"><h2 id="collections-title">Collections</h2>
+        <p>${collectionLinks(collections)}</p></section>`,
   });
 
   const byCount = (count: number) => collection.filter(({ swatches }) => swatches.length === count);
@@ -598,8 +654,9 @@ export function renderSite(collection: Combination[], named: Combination[], wada
     crumbs: [["Palettes", "/palettes/"]],
     body: `
       <div class="intro"><h1>Colour palettes</h1><p>Each palette page lists HEX, RGB and OKLCH codes, checks the contrast of every pair against WCAG 2.2 and suggests website roles. Open any palette in Wall paint or Website colours to try it.</p></div>
-      <p class="jump">Jump to <a href="#curated">curated palettes</a> · <a href="#wada-2">Wada pairs</a> · <a href="#wada-3">Wada trios</a> · <a href="#wada-4">Wada fours</a> · <a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colour names</a></p>
+      <p class="jump">Jump to <a href="#collections">collections</a> · <a href="#curated">curated palettes</a> · <a href="#wada-2">Wada pairs</a> · <a href="#wada-3">Wada trios</a> · <a href="#wada-4">Wada fours</a> · <a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colour names</a></p>
       <p class="jump">Pairing guides: <a href="${paintPilotPath}">Sage green and warm cream for a living room</a> · <a href="${webPilotPath}">High-contrast cream and plum for websites</a></p>
+      <section aria-labelledby="collections"><h2 id="collections">Collections</h2><p>${collectionLinks(collections)} · <a href="${collectionsPath}">About the collections</a></p></section>
       <section aria-labelledby="curated"><h2 id="curated">Curated palettes</h2>${cards(named)}</section>
       ${[2, 3, 4].map((count) => `<section aria-labelledby="wada-${count}"><h2 id="wada-${count}">Sanzo Wada: ${count}-colour combinations</h2>${cards(byCount(count))}</section>`).join("")}`,
   });
@@ -617,7 +674,20 @@ export function renderSite(collection: Combination[], named: Combination[], wada
 
   for (const group of [named, collection])
     group.forEach((combination, index) =>
-      pages.push(palettePage(combination, index, group, all, wadaHexes, cssHexes, options)));
+      pages.push(palettePage(combination, index, group, all, wadaHexes, cssHexes, memberOf(combination), options)));
+
+  add(collectionsPath, {
+    title: "Colour palette collections for rooms and websites",
+    description: `${collections.length} curated collections of colour palettes, from warm neutrals and sage greens to accessible and dark-mode website themes.`,
+    ads: true,
+    crumbs: [["Palettes", "/palettes/"], ["Collections", collectionsPath]],
+    body: `
+      <div class="intro"><h1>Palette collections</h1><p>Each collection gathers palettes from Sanzo Wada's dictionary and Swatchproof's curated set around one look or use, explains what they share, and links every palette to the Wall paint and Website colours studios.</p></div>
+      <ul class="cards">${collections.map((entry) => `<li><a class="card" href="${collectionPath(entry)}">
+        <span class="band" aria-hidden="true">${members.get(entry)!.slice(0, 6).map(({ swatches: [first] }) => chip(first.hex)).join("")}</span>
+        <b>${escapeHtml(entry.title)}</b><small>${escapeHtml(entry.description)}</small></a></li>`).join("")}</ul>`,
+  });
+  for (const entry of collections) pages.push(collectionPage(entry, members.get(entry)!, options));
   for (const swatch of wadaSwatches) pages.push(colourPage(swatch, wadaSwatches, all, wadaHexes, css, cssHexes, options));
 
   add("/css-colours/", {

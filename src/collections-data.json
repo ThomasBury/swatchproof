@@ -1,0 +1,191 @@
+[
+  {
+    "slug": "warm-neutrals",
+    "title": "Warm neutrals",
+    "description": "Cream, buff, cinnamon and umber palettes for calm rooms and soft paper backgrounds, with codes and wall previews.",
+    "intro": "Warm neutrals sit between beige and brown: creams, buffs and umbers with a yellow or red undertone and little saturation. They make forgiving whole-room colours because they flatter oak, linen and skin, and they read as paper rather than glare on screen. Choose the lightest swatch for walls or a page background, keep the darkest for trim or text, and test a sample under your own light: north light cools these tones and evening lamps warm them.",
+    "studio": "paint",
+    "palettes": [
+      "Nordic Limewash",
+      "Flower Market",
+      "Warm Linen, Charcoal & Primrose",
+      292,
+      296,
+      113,
+      110,
+      11,
+      76,
+      310
+    ]
+  },
+  {
+    "slug": "sage-and-olive-greens",
+    "title": "Sage and olive greens",
+    "description": "Greyed greens from soft sage to deep olive, paired with creams, clay and wood tones for walls and trim.",
+    "intro": "Sage and olive are greens with the brightness taken out: grey or yellow undertones that sit quietly beside timber, stone and plants. Sage suits large walls in living rooms and bedrooms; olive is deep enough for cabinetry, doors or a feature wall. Each palette here pairs a muted green with a warm partner, so the green never turns cold. Pair the paler greens with a warm cream ceiling rather than brilliant white.",
+    "studio": "paint",
+    "palettes": [
+      "Nordic Limewash",
+      "Soft Burgundy & Dusty Slime",
+      "Meadow Green, Freesia & Cream",
+      "Denim & Olive",
+      109,
+      121,
+      203,
+      210,
+      243,
+      66,
+      10
+    ]
+  },
+  {
+    "slug": "earthy-terracotta-and-clay",
+    "title": "Earthy terracotta and clay",
+    "description": "Fired-earth reds, rust and clay browns with creams and greens, for warm rooms and grounded accents.",
+    "intro": "Terracotta and clay are red-browns from fired earth: warm, slightly dusty and rarely loud. They work as a feature wall, kitchen cabinetry or a single accent against cream walls, and they sit naturally with olive, sage and natural wood. Use the clay tone where you want warmth rather than drama, and keep a pale partner nearby so a room does not close in.",
+    "studio": "paint",
+    "palettes": [
+      "Atmosphere, Potting Soil & Flame",
+      "Ochre, Aubergine & Persimmon",
+      71,
+      30,
+      104,
+      121,
+      124,
+      137,
+      171,
+      246
+    ]
+  },
+  {
+    "slug": "burgundy-and-deep-wine",
+    "title": "Burgundy and deep wine",
+    "description": "Merlot, port and burgundy palettes balanced with butter, honey, jade and slate partners.",
+    "intro": "Burgundy and wine reds are deep, slightly purple reds that feel rich rather than bright. On walls they suit dining rooms, studies and feature walls; in smaller doses they make strong front doors, joinery or headings. Each palette pairs the wine tone with a lighter or cooler partner, butter, honey, jade or slate, so the red has something to stand against. Light the room well: wine reds darken quickly in dim evening light.",
+    "studio": "paint",
+    "palettes": [
+      "Burgundy & Jade",
+      "Merlot & Butter",
+      "Merlot & Honey",
+      "Soft Burgundy & Dusty Slime",
+      "Portwine & Dory Blue",
+      123,
+      168,
+      226,
+      290
+    ]
+  },
+  {
+    "slug": "japanese-vintage",
+    "title": "Japanese vintage: Sanzo Wada highlights",
+    "description": "Early Shōwa colour combinations from Sanzo Wada's A Dictionary of Color Combinations, chosen for range and character.",
+    "intro": "Sanzo Wada published his colour combinations in the early Shōwa period, and they still feel distinctive: unexpected partners such as isabella and red violet, or fawn with cerulean and violet blue. This selection covers pairs, trios and four-colour sets across soft and strong contrasts. Read them as starting points: try one on walls, then swap a single colour in the studio if a pairing feels too sharp for your room.",
+    "studio": "paint",
+    "palettes": [
+      4,
+      125,
+      344,
+      87,
+      158,
+      176,
+      204,
+      246,
+      289,
+      333,
+      348,
+      160
+    ]
+  },
+  {
+    "slug": "coastal-and-muted-blues",
+    "title": "Coastal and muted blues",
+    "description": "Soft greyed blues, glaucous greens and sea tones with sand and cream partners, for calm bedrooms and bathrooms.",
+    "intro": "Muted blues have a little grey in them, so they read as sky, sea glass or weathered paint rather than primary blue. They suit bedrooms, bathrooms and north-facing rooms where a calm, airy feel matters more than warmth. Each palette pairs the blue with sand, cream or a deeper navy so the room has a light and a dark anchor. In cool north light these tones can feel chilly; lean on the warmer partner for the ceiling or trim.",
+    "studio": "paint",
+    "palettes": [
+      "Cool Fall Breeze",
+      "Navy & Periwinkle",
+      "Seaglass Green & Goldfish Orange",
+      29,
+      54,
+      72,
+      119,
+      135,
+      167,
+      139
+    ]
+  },
+  {
+    "slug": "dark-and-moody",
+    "title": "Dark and moody",
+    "description": "Deep browns, inky blues, violet blacks and forest greens for cocooning rooms and dramatic feature walls.",
+    "intro": "Dark, moody palettes wrap a room: deep brown, indigo, violet black and forest green absorb light and make edges disappear. They work best in rooms used in the evening, such as snugs, dining rooms and bedrooms, or on a single feature wall. Dark colours need a warm, low lamp and at least one lighter element, such as a ceiling, timber or brass, so the room feels intentional rather than dim.",
+    "studio": "paint",
+    "palettes": [
+      "Portwine & Dory Blue",
+      "Denim & Olive",
+      "Slate & Gold",
+      110,
+      182,
+      318,
+      28,
+      106,
+      181,
+      57
+    ]
+  },
+  {
+    "slug": "high-contrast-accessible-ui",
+    "title": "High-contrast accessible UI",
+    "description": "Website palettes whose text and background pass WCAG AA body-text contrast before any correction, with accents for buttons.",
+    "intro": "Accessible interfaces start with a text and background pair that passes WCAG 2.2 at 4.5:1 for body text, and ideally 7:1. Every palette here has such a pair in its own colours, plus a distinct accent for links and buttons. Open one in Website colours to see it on a dashboard in light and dark themes, check APCA for the button label, and export the theme as CSS, Tailwind or Figma variables.",
+    "studio": "web",
+    "palettes": [
+      "Developer Docs",
+      "Midnight Ink & Orchid Pink",
+      "Midnight Ink, Porcelain & Rose",
+      "Candy & Cobalt",
+      "Parchment, Cobalt & Raspberry",
+      "Mint, Blueprint & Cotton Candy",
+      232,
+      289,
+      344
+    ]
+  },
+  {
+    "slug": "dark-mode-interfaces",
+    "title": "Dark mode interfaces",
+    "description": "Near-black, deep slate and indigo palettes with light text and a clear accent for dark website themes.",
+    "intro": "A good dark theme is not black and white: it uses a near-black or deep slate surface, a softened light text colour and one accent that stays visible without glowing. These palettes each include a very dark base and a light partner with strong contrast. Preview them in Website colours with the dark theme on, and check that the accent still passes for icons and input borders at 3:1.",
+    "studio": "web",
+    "palettes": [
+      "Midnight Ink, Porcelain & Rose",
+      221,
+      256,
+      190,
+      298,
+      303,
+      313,
+      276,
+      189
+    ]
+  },
+  {
+    "slug": "editorial-and-warm-paper",
+    "title": "Editorial and warm paper",
+    "description": "Cream and parchment backgrounds with ink, plum and slate text for long-form reading on the web.",
+    "intro": "Long-form reading is easiest on a warm, light background with dark, slightly softened text: cream or parchment with ink, plum or slate. It reduces glare compared with pure white and gives a printed, editorial feel. Each palette here pairs a paper tone with a text colour that passes body-text contrast and adds an accent for links or pull quotes.",
+    "studio": "web",
+    "palettes": [
+      "Developer Docs",
+      "Warm Linen, Charcoal & Primrose",
+      "Chocolate & Blues",
+      "Slate & Gold",
+      "Parchment, Cobalt & Raspberry",
+      296,
+      166,
+      336,
+      151
+    ]
+  }
+]

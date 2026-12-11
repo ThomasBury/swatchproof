@@ -7,9 +7,7 @@ const pageSize = 24;
 const websiteSwatchOrder = [3, 4, 2];
 const paintSwatchOrder = [2, 3, 4];
 declare const __FEATURED_COMBINATIONS__: Combination[];
-const featured = __FEATURED_COMBINATIONS__.map((combination) => ({
-  ...combination, tags: { era: "Early Shōwa" },
-}));
+const featured = __FEATURED_COMBINATIONS__;
 export const escapeText = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 export const chip = (hex: string) =>

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { contrast } from "../../src/colour.ts";
 import { catalogue } from "../../src/design.ts";
 import namedCombinations from "../../src/named-combinations.json" with { type: "json" };
+import wadaTags from "../../src/wada-tags.json" with { type: "json" };
 
 const origin = process.env.SWATCHPROOF_ORIGIN ?? "https://swatchproof.com";
 const paintPilot = "/wall-paint/sage-green-and-warm-cream-living-room";
@@ -906,7 +907,7 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
   const locs = Array.from(xml.matchAll(/<loc>(.+)<\/loc>/g), (m) => m[1]);
-  expect(locs).toHaveLength(688);
+  expect(locs).toHaveLength(699);
   expect(new Set(locs).size).toBe(locs.length);
   for (const path of ["/", "/palettes/", "/colours/", "/palettes/wada-125", "/colours/fawn", "/about", "/privacy", "/paint/", "/web/", paintPilot, webPilot])
     expect(locs).toContain(origin + path);
@@ -973,6 +974,15 @@ test("palette and colour pages link to their generated share images", async ({ p
 
 for (const route of ["paint", "web"]) {
   test(route + " recovers from empty searches without discarding the other criteria", async ({ page }) => {
+    // Real data now has Bold Wada fours, so trim them to three swatches to keep a filter-only empty state.
+    const bold = new Set(wadaTags.bold);
+    await page.route("**/wada-combinations.json", async (request) => {
+      const response = await request.fetch();
+      const data = await response.json();
+      data.combinations = data.combinations.map(([id, ...indices]: number[]) =>
+        [id, ...(bold.has(id) && indices.length === 4 ? indices.slice(0, 3) : indices)]);
+      await request.fulfill({ response, json: data });
+    });
     await page.goto("/" + route + "/");
     const search = page.getByRole("searchbox");
     const status = page.locator("#wada-results-status");

@@ -1,0 +1,63 @@
+# Swatchproof plan — execution record
+
+Approved requirements live in `PLAN.md`. This file records execution state only.
+
+## M0 — Codebase data hygiene and encyclopedia unification
+
+Status: ready-for-review
+Risk: not set in the plan; treated as medium for the review (host's call, 2026-12-11)
+Depends on: none
+PR unit: M0
+
+- Base SHA / branch: `32c5109` (main) → `feat/encyclopedia-unification`
+- Acceptance tests SHA and paths: none (M0 was implemented before the quality-first process; its tests were written by the implementing agents in `tests/pages.test.ts`)
+- Host model and effort: opencode `gemini-4-argon` (high), finished by Claude Opus 5.5 (high); reviewer: Codex (`codex exec -s read-only`), high
+- Checks run (command → exit code):
+  - `just check` → 0 (34 unit tests, 51 browser tests) on the tree committed as `4aa61b8`.
+  - `just check` → 0 (34 unit tests, 51 browser tests) on `b374cbd`, after the review fix.
+  - `just check` → 0 (43 unit tests, 54 browser tests) on `feat/curated-collections` after merging the fix (`0a42f04`).
+- Pre-existing failures: none
+- Review rounds: round 1 on `adc16a4` (diff `32c5109...adc16a4`, run from the M0 branch checkout) → `/tmp/claude-1000/s/297716548770/scratchpad/webcol-M0-review-1.md`: one minor finding, no blocking or major ones. No second round requested: the fix changes one heading, and a new assertion covers it.
+- Findings and dispositions:
+  - **Confirmed (minor):** a CSS colour page lists palettes that contain either the CSS colour or its nearest Wada colour, but the heading always named the Wada colour, so `/css-colours/orchid` read "Palettes with Lilac" over Malachite & Orchid.
+  - **Fix:** an assertion added to the existing test "colour and palette pages connect curated palettes, CSS colour codes and repository links" failed first (actual: "Palettes with Lilac"). The heading now names whichever of the two colours the listed palettes contain, for example "Palettes with Orchid or Lilac". Committed as `b374cbd` and merged into `feat/curated-collections` as `0a42f04`.
+- Approved deviations from the plan: the `/web/` studio does not link its pilot pairing page from its footer; commit `6cb9224` removed that footer on purpose and the layout tests expect a "Guide" button instead. The page is linked from `/`, `/palettes/` and `/colours/`.
+- PR #16 reviews on `7c5587b`: Codex found no major issues, and CI passed. CodeRabbit left 6 minor comments:
+  - **Confirmed and fixed in `17f1c5d`:** the partner table on Wada colour pages was headed "Wada's partners" although curated palettes now feed it. The CSS colour partner text credited only the nearest Wada colour. Regression checks failed first.
+  - **Confirmed and fixed in `3b1fdcf`:** PLAN.md still listed the M0 gaps as open, and it overstated the viewport test coverage.
+  - **Deferred to that milestone's plan check, since they change approved requirements:** the M2 slug-collision test must check full paths, because `/colours/olive` and `/css-colours/olive` already coexist. The M3 guide's bare `/paint/?lighting=` links don't decode, so they need the encoder.
+- Residual risks and blockers: no frozen acceptance tests, because M0 predates the process; its coverage comes from tests written by the implementing agents.
+- Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix), `7c5587b` (1.7.0); PR #16 to `main`
+- Next action: PR bot reviews and CI on #16, then maintainer merge
+
+## M1 — Curated thematic collections and studio filter alignment
+
+Status: ready-for-review
+Risk: medium (approved 2026-12-09)
+Depends on: M0 (approved integration base: stacked on `feat/encyclopedia-unification`)
+PR unit: M1
+
+- Base SHA / branch: `abd8e91` (PLAN.md with approved M1 decisions) → `feat/curated-collections`
+- Acceptance tests SHA and paths: frozen at `d9cab02`; one approved change at `e3801b9`. Paths: `tests/m1-collections.acceptance.test.ts`, `tests/browser/m1-filters.acceptance.spec.ts`. Written by Codex (`codex exec -s workspace-write`, high effort) from PLAN.md and the public interface only, on 2026-12-10 after the quota reset.
+  - Before freezing, its Active swatches check could never pass, because `decode()` fills all eight roles with defaults. Codex fixed it from host-supplied evidence about the base code only; the fixed check held for 128 sampled links on the base build.
+  - On the base: 6 of 7 unit acceptance tests failed because the data files were missing, and the preservation test passed. The browser tests failed because Bold matched 16 (paint) and 17 (web), and `collections-data.json` was missing.
+  - Approved change `e3801b9` (maintainer, 2026-12-10): `decodedLink` now unescapes `&amp;` in hrefs before parsing. Without it, correctly escaped studio links could never decode. A probe copy with only this change passed all 7 tests before the change was committed.
+- Host model and effort: Claude Opus 5.5, high; reviewer: Codex (`codex exec -s read-only`), high
+- Checks run (command → exit code):
+  - `just check` → 0 on `5d9d6a0` (42 unit tests, 54 browser tests, including the 3 acceptance browser tests).
+  - `just check` → 0 after the review fix (43 unit tests, 54 browser tests).
+  - `git diff e3801b9 -- <acceptance paths>` → empty both times.
+- Pre-existing failures: none
+- Review rounds: round 1 on `5d9d6a0` → `/tmp/claude-1000/s/297716548770/scratchpad/webcol-M1-review-1.md`: one minor finding, no blocking or major ones. No second round requested: the fix only changes collection data, and a new test covers it.
+- Findings and dispositions:
+  - **Confirmed (minor):** two-colour palettes in website collections open Website colours in text mode, without the accent their collection intro promises. Codex flagged Wada #60 in High-contrast accessible UI. The host found the same problem with #52 (Dark mode interfaces) and with #109, #113 and #60 (Editorial and warm paper).
+  - **Fix:** a new regression test, "every palette in a website collection opens Website colours with an accent", failed first. The five palettes were then replaced with 3–4 colour Wada palettes: #232, #256, #166, #336 and #151. Each opens in site mode with an accent and meets its intro's contrast claim (7.5:1 or better).
+- Approved deviations from the plan: none. Existing tests changed with stated reasons:
+  - The page and sitemap counts include the 11 new pages.
+  - The empty-filter recovery browser test serves Wada data whose Bold four-colour combinations are trimmed to three swatches. Real data no longer leaves any source, count and style combination empty. All of the test's assertions are unchanged.
+- Residual risks and blockers:
+  - Warm Neutral clears the 24-match threshold with 26 palettes, a margin of 2.
+  - Collection membership and Wada tags are editorial picks by the host; the maintainer may want to spot-check them.
+  - `renderSite` skips unknown collection IDs instead of throwing, so it still renders partial fixtures; the acceptance test catches unknown IDs in the real data.
+- Commit / PR: `5d9d6a0` (implementation), `9514340` (review fix), `f5df43e` (1.8.0); PR stacked on #16 (base `feat/encyclopedia-unification`)
+- Next action: PR bot reviews and CI, then maintainer merge after #16

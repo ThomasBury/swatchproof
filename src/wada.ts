@@ -1,6 +1,10 @@
 import { contrast, correction, neutralText, passes } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
 import { neutral, type Role } from "./design.ts";
+import wadaTags from "./wada-tags.json" with { type: "json" };
+
+const bold = new Set(wadaTags.bold);
+const warmNeutral = new Set(wadaTags.warmNeutral);
 
 interface CollectionData {
   swatches: [name: string, hex: string][];
@@ -41,7 +45,15 @@ export function unpackCollection(data: CollectionData): Combination[] {
       indices.some((index) => !Number.isInteger(index) || !swatches[index])
     )
       throw new Error("Invalid collection combination");
-    return { id, swatches: indices.map((index) => swatches[index]), tags: { era: "Early Shōwa" } };
+    return {
+      id,
+      swatches: indices.map((index) => swatches[index]),
+      tags: {
+        era: "Early Shōwa",
+        ...(bold.has(id) && { mood: "Bold" }),
+        ...(warmNeutral.has(id) && { warmNeutral: true }),
+      },
+    };
   });
 }
 
