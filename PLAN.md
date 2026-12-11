@@ -98,6 +98,8 @@ Complete and validate one milestone at a time using `just check`.
 
 ### Milestone 0 — Codebase data hygiene and encyclopedia unification (P0)
 
+**Status:** Complete. Every deliverable below is implemented (PR #16).
+
 **Objective:** Fix the data and internal-linking disconnects between `src/named-combinations.json`, `src/examples.json`, and `src/pages.ts` before adding new collections or guides.
 
 **Dependencies:** None.
@@ -257,5 +259,5 @@ Do not:
 
 ## 8. Open decisions to confirm before implementation
 
-1. **Pantone-named palettes in `src/named-combinations.json` (`lines 176–262`):** Keep their existing `/palettes/pantone-...` URLs via an explicit `slug` field while giving them human display titles and editorial notes (recommended for zero broken links), or rename their slugs and configure 301 redirects?
+1. **Pantone-named palettes in `src/named-combinations.json` (`lines 176–262`):** Keep their existing `/palettes/pantone-...` URLs via an explicit `slug` field while giving them human display titles and editorial notes (recommended for zero broken links), or rename their slugs and configure 301 redirects? **Resolved in Milestone 0:** kept the existing URLs through the `slug` field.
 2. **Collection URL path prefix:** Host thematic collections at `/palettes/collections/<slug>` (or `/collections/<slug>`) linked under the `Palettes` navigation pillar?
