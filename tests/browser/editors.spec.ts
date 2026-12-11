@@ -743,7 +743,7 @@ test("Pantone codes and displayed pigment names are searchable in both studios",
     await expect(card.locator(".wada-codes")).toHaveCount(route === "paint" ? 1 : 0);
 
     await page.getByLabel("Search palettes").fill("532 C");
-    const named = combinations(page).getByRole("button", { name: /^Pantone 532 C, P 1-1 C & 232 U Midnight Ink/ });
+    const named = combinations(page).getByRole("button", { name: /^Midnight Ink & Orchid Pink Midnight Ink/ });
     await expect(named).toBeVisible();
     await page.getByLabel("Search palettes").fill("midnight ink");
     await expect(named).toBeVisible();

@@ -21,8 +21,8 @@
   },
   {
     "id": "The Ginkgo",
-    "tags": { "mood": "Bold", "use": ["Accents"] },
     "note": "Two quiet colours leave the saturated coral red as the focal point.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents"] },
     "swatches": [
       { "name": "Muted green", "hex": "#4B624A" },
       { "name": "Hot coral-red", "hex": "#E64435" },
@@ -31,8 +31,8 @@
   },
   {
     "id": "Cool Fall Breeze",
-    "tags": { "mood": "Calm", "use": ["Editorial"] },
     "note": "Pale cream and blue are close in lightness. Deep plum gives text or a logo stronger contrast.",
+    "tags": { "warmNeutral": false, "mood": "Calm", "era": "Contemporary", "use": ["Editorial"] },
     "swatches": [
       { "name": "Pale cream", "hex": "#ECE5D2" },
       { "name": "Pale blue", "hex": "#B6CBDE" },
@@ -41,6 +41,8 @@
   },
   {
     "id": "Flower Market",
+    "note": "Warm vanilla and dusty rose stay soft on walls, while brandy brown grounds dark text or woodwork.",
+    "tags": { "warmNeutral": true, "mood": "Calm", "era": "Contemporary", "use": ["Bedrooms", "Editorial"] },
     "swatches": [
       { "name": "Vanilla Custard", "hex": "#F2E5CD", "code": "12-0815 TCX" },
       { "name": "Flamingo Plume", "hex": "#D58592", "code": "16-1618 TCX" },
@@ -49,7 +51,8 @@
   },
   {
     "id": "Chocolate & Blues",
-    "tags": { "warmNeutral": true },
+    "note": "Warm apricot sand balances dark chocolate and dress blues, giving light surfaces two distinct dark partners.",
+    "tags": { "warmNeutral": true, "mood": "Calm", "era": "Contemporary", "use": ["Living rooms", "Editorial"] },
     "swatches": [
       { "name": "Chocolate Fondant", "hex": "#513834", "code": "19-1432 TCX" },
       { "name": "Apricot Illusion", "hex": "#D8C2A8", "code": "14-1120 TCX" },
@@ -58,6 +61,8 @@
   },
   {
     "id": "Burgundy & Jade",
+    "note": "Pale lilac bridges deep burgundy and jewel-toned jade without letting the combination feel heavy.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Living rooms"] },
     "swatches": [
       { "name": "burgundy", "hex": "#7D2E30", "code": "P 50-8 C" },
       { "name": "lilac", "hex": "#D4C5D3", "code": "P 83-10 C" },
@@ -66,6 +71,8 @@
   },
   {
     "id": "Bronze & Pear",
+    "note": "Earthy bronze anchors yellow-toned cream and crisp pear green for sunlit kitchens or botanical pages.",
+    "tags": { "warmNeutral": false, "mood": "Calm", "era": "Contemporary", "use": ["Kitchens", "Editorial"] },
     "swatches": [
       { "name": "bronze", "hex": "#715426", "code": "P 19-16 C" },
       { "name": "cream", "hex": "#EAEBC3", "code": "P 166-1 C" },
@@ -74,6 +81,8 @@
   },
   {
     "id": "Candy & Cobalt",
+    "note": "Deep cobalt provides strong text and trim contrast against warm vanilla, with candy pink as a lively accent.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Websites"] },
     "swatches": [
       { "name": "vanilla", "hex": "#F4EDDE", "code": "P 7-1 C" },
       { "name": "candy pink", "hex": "#DA92B8", "code": "P 76-5 C" },
@@ -82,6 +91,8 @@
   },
   {
     "id": "Navy & Periwinkle",
+    "note": "A classic blue trio where warm milk keeps navy crisp and periwinkle softens secondary surfaces.",
+    "tags": { "warmNeutral": false, "mood": "Calm", "era": "Contemporary", "use": ["Bedrooms", "Websites"] },
     "swatches": [
       { "name": "navy blue", "hex": "#2E416C", "code": "P 105-8 C" },
       { "name": "periwinkle", "hex": "#A3B4D4", "code": "P 106-3 C" },
@@ -90,6 +101,8 @@
   },
   {
     "id": "Slate & Gold",
+    "note": "Charcoal slate gives pale lavender and warm gold the dark anchor they need for legible text or joinery.",
+    "tags": { "warmNeutral": false, "mood": "Focused", "era": "Contemporary", "use": ["Editorial", "Living rooms"] },
     "swatches": [
       { "name": "slate", "hex": "#454443", "code": "P 173-16 C" },
       { "name": "lavender", "hex": "#D0C5D4", "code": "P 88-9 C" },
@@ -98,6 +111,8 @@
   },
   {
     "id": "Denim & Olive",
+    "note": "Rich mid-tones suited to cosy rooms and dark-mode interfaces; pair with a light ceiling or background for long reading.",
+    "tags": { "warmNeutral": false, "mood": "Calm", "era": "Contemporary", "use": ["Living rooms", "Accents"] },
     "swatches": [
       { "name": "MIDNIGHT DENIM", "hex": "#2E465D" },
       { "name": "OLIVE MARTINI", "hex": "#686923" },
@@ -107,6 +122,8 @@
   },
   {
     "id": "Saffron & Teal",
+    "note": "Warm saffron and blood orange play against cool Riviera teal, tempered by an earthy olive undertone.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Kitchens"] },
     "swatches": [
       { "name": "SAFFRON SUN", "hex": "#D6A145" },
       { "name": "BLOOD ORANGE", "hex": "#C03E1F" },
@@ -116,6 +133,8 @@
   },
   {
     "id": "Merlot & Butter",
+    "note": "Warm butter biscuit lifts deep merlot, olive and chestnut into a readable, autumn-toned palette.",
+    "tags": { "warmNeutral": true, "mood": "Calm", "era": "Contemporary", "use": ["Kitchens", "Editorial"] },
     "swatches": [
       { "name": "MERLOT MOOD", "hex": "#762530" },
       { "name": "BUTTER BISCUIT", "hex": "#EBCE84" },
@@ -125,6 +144,8 @@
   },
   {
     "id": "Sapphire & Melon",
+    "note": "Cool, saturated sapphire cuts cleanly against warm pastel melon for high-contrast headings or a feature wall.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Websites"] },
     "swatches": [
       { "name": "Sapphire", "hex": "#0F52BA" },
       { "name": "Melon", "hex": "#FDBCB4" }
@@ -132,6 +153,8 @@
   },
   {
     "id": "Cinnabar & Lagoon",
+    "note": "Complementary vermilion and deep lagoon teal create an energetic accent pair; add a pale ceiling or page background to give them room.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents"] },
     "swatches": [
       { "name": "Cinnabar", "hex": "#E34234" },
       { "name": "Lagoon", "hex": "#017987" }
@@ -139,6 +162,8 @@
   },
   {
     "id": "Malachite & Orchid",
+    "note": "Two vivid mid-tone primaries for graphic highlights; pair with dark ink or crisp white when setting body text.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents"] },
     "swatches": [
       { "name": "Malachite", "hex": "#0BDA51" },
       { "name": "Orchid", "hex": "#DA70D6" }
@@ -146,6 +171,8 @@
   },
   {
     "id": "Merlot & Honey",
+    "note": "Deep wine red and glowing honey gold bring warmth to dining rooms, feature walls and editorial callouts.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Living rooms", "Accents"] },
     "swatches": [
       { "name": "Merlot", "hex": "#73343A" },
       { "name": "Honey", "hex": "#EB9605" }
@@ -153,6 +180,8 @@
   },
   {
     "id": "Soft Burgundy & Dusty Slime",
+    "note": "Muted wine and weathered sage sit at a similar calm saturation, ideal for traditional woodwork against green walls.",
+    "tags": { "warmNeutral": false, "mood": "Calm", "era": "Contemporary", "use": ["Living rooms", "Bedrooms"] },
     "swatches": [
       { "name": "Soft Burgundy", "hex": "#7B3F4A" },
       { "name": "Dusty Slime", "hex": "#8E9B6E" }
@@ -160,6 +189,8 @@
   },
   {
     "id": "Seaglass Green & Goldfish Orange",
+    "note": "Cool coastal aqua balances bright tangerine for playful branding or a sunlit bathroom accent.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents"] },
     "swatches": [
       { "name": "Seaglass Green", "hex": "#7EC4B6" },
       { "name": "Goldfish Orange", "hex": "#F5761A" }
@@ -167,85 +198,117 @@
   },
   {
     "id": "Portwine & Dory Blue",
+    "note": "Two deep, authoritative tones that anchor a room or interface when paired with a chalky cream ceiling or paper background.",
+    "tags": { "warmNeutral": false, "mood": "Focused", "era": "Contemporary", "use": ["Living rooms", "Accents"] },
     "swatches": [
       { "name": "Portwine", "hex": "#5E2129" },
       { "name": "Dory Blue", "hex": "#1F65B3" }
     ]
   },
   {
-    "id": "Pantone 1058 C, 48-8 C & 938 C",
+    "id": "Amber, Scarlet & Buttercream",
+    "slug": "pantone-1058-c-48-8-c-938-c",
+    "note": "Pale buttercream gives fiery scarlet and warm amber a light, high-contrast backdrop.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Kitchens"] },
     "swatches": [
-      { "name": "1058 C", "hex": "#FC9E21" },
-      { "name": "48-8 C", "hex": "#D62E2F" },
-      { "name": "938 C", "hex": "#FCEEA8" }
+      { "name": "Amber", "hex": "#FC9E21", "code": "1058 C" },
+      { "name": "Scarlet", "hex": "#D62E2F", "code": "48-8 C" },
+      { "name": "Buttercream", "hex": "#FCEEA8", "code": "938 C" }
     ]
   },
   {
-    "id": "Pantone P 3-9 C, P 104-8 C & P 73-7 C",
+    "id": "Parchment, Cobalt & Raspberry",
+    "slug": "pantone-p-3-9-c-p-104-8-c-p-73-7-c",
+    "note": "Warm parchment softens the punch of cobalt text and a vivid raspberry button or feature accent.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Websites", "Accents"] },
     "swatches": [
-      { "name": "P 3-9 C", "hex": "#F1EEDB" },
-      { "name": "P 104-8 C", "hex": "#214E92" },
-      { "name": "P 73-7 C", "hex": "#D83E7F" }
+      { "name": "Parchment", "hex": "#F1EEDB", "code": "P 3-9 C" },
+      { "name": "Cobalt Blue", "hex": "#214E92", "code": "P 104-8 C" },
+      { "name": "Raspberry Rose", "hex": "#D83E7F", "code": "P 73-7 C" }
     ]
   },
   {
-    "id": "Pantone P 15-12 C, P 97-16 C & P 30-8 C",
+    "id": "Ochre, Aubergine & Persimmon",
+    "slug": "pantone-p-15-12-c-p-97-16-c-p-30-8-c",
+    "note": "Deep aubergine reads clearly against warm ochre, while burnt persimmon adds a mid-century accent.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Living rooms", "Editorial"] },
     "swatches": [
-      { "name": "P 15-12 C", "hex": "#D2AE6D" },
-      { "name": "P 97-16 C", "hex": "#422057" },
-      { "name": "P 30-8 C", "hex": "#DD6E2D" }
+      { "name": "Warm Ochre", "hex": "#D2AE6D", "code": "P 15-12 C" },
+      { "name": "Aubergine", "hex": "#422057", "code": "P 97-16 C" },
+      { "name": "Persimmon", "hex": "#DD6E2D", "code": "P 30-8 C" }
     ]
   },
   {
-    "id": "Pantone P 15-12 C, P 97-16 C & P 30-8 C (alternate)",
+    "id": "Camel Gold, Indigo & Tangerine",
+    "slug": "pantone-p-15-12-c-p-97-16-c-p-30-8-c-alternate",
+    "note": "A cooler indigo and brighter tangerine variation on camel gold for stronger dark-on-warm contrast.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Accents", "Editorial"] },
     "swatches": [
-      { "name": "P 15-12 C", "hex": "#CFA868" },
-      { "name": "P 97-16 C", "hex": "#3A1467" },
-      { "name": "P 30-8 C", "hex": "#F37121" }
+      { "name": "Camel Gold", "hex": "#CFA868", "code": "P 15-12 C" },
+      { "name": "Indigo Violet", "hex": "#3A1467", "code": "P 97-16 C" },
+      { "name": "Tangerine", "hex": "#F37121", "code": "P 30-8 C" }
     ]
   },
   {
-    "id": "Pantone P 8-9 C, P 177-16 C & P 4-7 C",
+    "id": "Warm Linen, Charcoal & Primrose",
+    "slug": "pantone-p-8-9-c-p-177-16-c-p-4-7-c",
+    "note": "Two subtle cream and primrose neutrals paired with deep charcoal ink for quiet, readable editorial pages and sunlit rooms.",
+    "tags": { "warmNeutral": true, "mood": "Focused", "era": "Contemporary", "use": ["Editorial", "Living rooms"] },
     "swatches": [
-      { "name": "P 8-9 C", "hex": "#F5EED8" },
-      { "name": "P 177-16 C", "hex": "#2B2A29" },
-      { "name": "P 4-7 C", "hex": "#F6F1CE" }
+      { "name": "Warm Linen", "hex": "#F5EED8", "code": "P 8-9 C" },
+      { "name": "Charcoal Ink", "hex": "#2B2A29", "code": "P 177-16 C" },
+      { "name": "Pale Primrose", "hex": "#F6F1CE", "code": "P 4-7 C" }
     ]
   },
   {
-    "id": "Pantone P 138-7 C, 14-0852 TCX & P 1-9 C",
+    "id": "Emerald, Freesia & Chalk",
+    "slug": "pantone-p-138-7-c-14-0852-tcx-p-1-9-c",
+    "note": "Crisp emerald and warm chalk white meet body-text contrast, with sunny freesia yellow for highlights.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Websites", "Kitchens"] },
     "swatches": [
-      { "name": "P 138-7 C", "hex": "#1A7854" },
-      { "name": "14-0852 TCX", "hex": "#F3C12C" },
-      { "name": "P 1-9 C", "hex": "#F6F4EA" }
+      { "name": "Emerald Green", "hex": "#1A7854", "code": "P 138-7 C" },
+      { "name": "Freesia Yellow", "hex": "#F3C12C", "code": "14-0852 TCX" },
+      { "name": "Chalk White", "hex": "#F6F4EA", "code": "P 1-9 C" }
     ]
   },
   {
-    "id": "Pantone P 138-7 C, 14-0852 TCX & P 1-9 C (alternate)",
+    "id": "Meadow Green, Freesia & Cream",
+    "slug": "pantone-p-138-7-c-14-0852-tcx-p-1-9-c-alternate",
+    "note": "A softer, sage-leaning meadow green with warm cream walls and a golden freesia accent.",
+    "tags": { "warmNeutral": true, "mood": "Calm", "era": "Contemporary", "use": ["Kitchens", "Living rooms"] },
     "swatches": [
-      { "name": "P 138-7 C", "hex": "#4A7659" },
-      { "name": "14-0852 TCX", "hex": "#F3C12C" },
-      { "name": "P 1-9 C", "hex": "#FBF9ED" }
+      { "name": "Meadow Green", "hex": "#4A7659", "code": "P 138-7 C" },
+      { "name": "Freesia Yellow", "hex": "#F3C12C", "code": "14-0852 TCX" },
+      { "name": "Cream White", "hex": "#FBF9ED", "code": "P 1-9 C" }
     ]
   },
   {
-    "id": "Pantone 532 C, P 1-1 C & 232 U",
+    "id": "Midnight Ink & Orchid Pink",
+    "slug": "pantone-532-c-p-1-1-c-232-u",
+    "note": "High-contrast midnight ink on soft white paper, paired with vibrant orchid pink for buttons and callouts.",
+    "tags": { "warmNeutral": false, "mood": "Focused", "era": "Contemporary", "use": ["Websites", "Documentation"] },
     "swatches": [
-      { "name": "532 C", "hex": "#1C1F2A" },
-      { "name": "P 1-1 C", "hex": "#F8F7F2" },
-      { "name": "232 U", "hex": "#F16AB7" }
+      { "name": "Midnight Ink", "hex": "#1C1F2A", "code": "532 C" },
+      { "name": "Soft White", "hex": "#F8F7F2", "code": "P 1-1 C" },
+      { "name": "Orchid Pink", "hex": "#F16AB7", "code": "232 U" }
     ]
   },
   {
-    "id": "Pantone 532 C, P 1-1 C & 232 U (alternate)",
+    "id": "Midnight Ink, Porcelain & Rose",
+    "slug": "pantone-532-c-p-1-1-c-232-u-alternate",
+    "note": "Brighter porcelain white and warmer rose magenta keep midnight ink crisp on both light and dark interfaces.",
+    "tags": { "warmNeutral": false, "mood": "Focused", "era": "Contemporary", "use": ["Websites"] },
     "swatches": [
-      { "name": "532 C", "hex": "#1C1F2A" },
-      { "name": "P 1-1 C", "hex": "#FFFEF9" },
-      { "name": "232 U", "hex": "#F365B1" }
+      { "name": "Midnight Ink", "hex": "#1C1F2A", "code": "532 C" },
+      { "name": "Porcelain White", "hex": "#FFFEF9", "code": "P 1-1 C" },
+      { "name": "Rose Magenta", "hex": "#F365B1", "code": "232 U" }
     ]
   },
   {
-    "id": "Pantone 16-1406 TCX (Atmosphere), 19-1218 TCX (Potting Soil) & 17-1462 TCX (Flame)",
+    "id": "Atmosphere, Potting Soil & Flame",
+    "slug": "pantone-16-1406-tcx-atmosphere-19-1218-tcx-potting-soil-17-1462-tcx-flame",
+    "note": "Grounded taupe and deep espresso brown let a single flame-orange accent stand out without overwhelming a room.",
+    "tags": { "warmNeutral": true, "mood": "Bold", "era": "Contemporary", "use": ["Living rooms", "Accents"] },
     "swatches": [
       { "name": "Atmosphere", "hex": "#A89C94", "code": "16-1406 TCX" },
       { "name": "Potting Soil", "hex": "#54392D", "code": "19-1218 TCX" },
@@ -253,7 +316,10 @@
     ]
   },
   {
-    "id": "Pantone 16-5938 TPG (Mint), 19-3939 TCX (Blueprint) & 13-2120 TN (Cotton Candy)",
+    "id": "Mint, Blueprint & Cotton Candy",
+    "slug": "pantone-16-5938-tpg-mint-19-3939-tcx-blueprint-13-2120-tn-cotton-candy",
+    "note": "Deep blueprint navy anchors pastel cotton-candy pink and crisp mint green for high-contrast playful interfaces.",
+    "tags": { "warmNeutral": false, "mood": "Bold", "era": "Contemporary", "use": ["Websites", "Accents"] },
     "swatches": [
       { "name": "Mint", "hex": "#00A170", "code": "16-5938 TPG" },
       { "name": "Blueprint", "hex": "#2D3359", "code": "19-3939 TCX" },
