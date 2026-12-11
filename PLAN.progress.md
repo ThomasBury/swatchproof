@@ -23,8 +23,8 @@ PR unit: M0
   - **Fix:** an assertion added to the existing test "colour and palette pages connect curated palettes, CSS colour codes and repository links" failed first (actual: "Palettes with Lilac"). The heading now names whichever of the two colours the listed palettes contain, for example "Palettes with Orchid or Lilac". Committed as `b374cbd` and merged into `feat/curated-collections` as `0a42f04`.
 - Approved deviations from the plan: the `/web/` studio does not link its pilot pairing page from its footer; commit `6cb9224` removed that footer on purpose and the layout tests expect a "Guide" button instead. The page is linked from `/`, `/palettes/` and `/colours/`.
 - Residual risks and blockers: no frozen acceptance tests, because M0 predates the process; its coverage comes from tests written by the implementing agents.
-- Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix); no PR yet
-- Next action: maintainer decision on opening the PR to `main`
+- Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix), `7c5587b` (1.7.0); PR #16 to `main`
+- Next action: PR bot reviews and CI on #16, then maintainer merge
 
 ## M1 — Curated thematic collections and studio filter alignment
 
@@ -55,5 +55,5 @@ PR unit: M1
   - Warm Neutral clears the 24-match threshold with 26 palettes, a margin of 2.
   - Collection membership and Wada tags are editorial picks by the host; the maintainer may want to spot-check them.
   - `renderSite` skips unknown collection IDs instead of throwing, so it still renders partial fixtures; the acceptance test catches unknown IDs in the real data.
-- Commit / PR: `5d9d6a0` (implementation), plus the review-fix commit that follows it; no PR
-- Next action: maintainer decision. Open PRs for M0, then M1 stacked on it. M0 still needs its own independent review first.
+- Commit / PR: `5d9d6a0` (implementation), `9514340` (review fix), `f5df43e` (1.8.0); PR stacked on #16 (base `feat/encyclopedia-unification`)
+- Next action: PR bot reviews and CI, then maintainer merge after #16
