@@ -5,21 +5,26 @@ Approved requirements live in `PLAN.md`. This file records execution state only.
 ## M0 — Codebase data hygiene and encyclopedia unification
 
 Status: ready-for-review
-Risk: not set in the plan (implemented before this record existed)
+Risk: not set in the plan; treated as medium for the review (host's call, 2026-12-11)
 Depends on: none
 PR unit: M0
 
 - Base SHA / branch: `32c5109` (main) → `feat/encyclopedia-unification`
 - Acceptance tests SHA and paths: none (M0 was implemented before the quality-first process; its tests were written by the implementing agents in `tests/pages.test.ts`)
-- Host model and effort: opencode `gemini-4-argon` (high), finished by Claude Opus 5.5 (high); reviewer: none yet
-- Checks run (command → exit code): `just check` → 0 (34 unit tests, 51 browser tests) on the tree committed as `4aa61b8`
+- Host model and effort: opencode `gemini-4-argon` (high), finished by Claude Opus 5.5 (high); reviewer: Codex (`codex exec -s read-only`), high
+- Checks run (command → exit code):
+  - `just check` → 0 (34 unit tests, 51 browser tests) on the tree committed as `4aa61b8`.
+  - `just check` → 0 (34 unit tests, 51 browser tests) on `b374cbd`, after the review fix.
+  - `just check` → 0 (43 unit tests, 54 browser tests) on `feat/curated-collections` after merging the fix (`0a42f04`).
 - Pre-existing failures: none
-- Review rounds: none — independent review not yet performed
-- Findings and dispositions: n/a
+- Review rounds: round 1 on `adc16a4` (diff `32c5109...adc16a4`, run from the M0 branch checkout) → `/tmp/claude-1000/s/297716548770/scratchpad/webcol-M0-review-1.md`: one minor finding, no blocking or major ones. No second round requested: the fix changes one heading, and a new assertion covers it.
+- Findings and dispositions:
+  - **Confirmed (minor):** a CSS colour page lists palettes that contain either the CSS colour or its nearest Wada colour, but the heading always named the Wada colour, so `/css-colours/orchid` read "Palettes with Lilac" over Malachite & Orchid.
+  - **Fix:** an assertion added to the existing test "colour and palette pages connect curated palettes, CSS colour codes and repository links" failed first (actual: "Palettes with Lilac"). The heading now names whichever of the two colours the listed palettes contain, for example "Palettes with Orchid or Lilac". Committed as `b374cbd` and merged into `feat/curated-collections` as `0a42f04`.
 - Approved deviations from the plan: the `/web/` studio does not link its pilot pairing page from its footer; commit `6cb9224` removed that footer on purpose and the layout tests expect a "Guide" button instead. The page is linked from `/`, `/palettes/` and `/colours/`.
-- Residual risks and blockers: no independent review
-- Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md); no PR yet
-- Next action: independent review, then PR to `main`
+- Residual risks and blockers: no frozen acceptance tests, because M0 predates the process; its coverage comes from tests written by the implementing agents.
+- Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix); no PR yet
+- Next action: maintainer decision on opening the PR to `main`
 
 ## M1 — Curated thematic collections and studio filter alignment
 
