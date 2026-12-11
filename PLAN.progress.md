@@ -22,6 +22,10 @@ PR unit: M0
   - **Confirmed (minor):** a CSS colour page lists palettes that contain either the CSS colour or its nearest Wada colour, but the heading always named the Wada colour, so `/css-colours/orchid` read "Palettes with Lilac" over Malachite & Orchid.
   - **Fix:** an assertion added to the existing test "colour and palette pages connect curated palettes, CSS colour codes and repository links" failed first (actual: "Palettes with Lilac"). The heading now names whichever of the two colours the listed palettes contain, for example "Palettes with Orchid or Lilac". Committed as `b374cbd` and merged into `feat/curated-collections` as `0a42f04`.
 - Approved deviations from the plan: the `/web/` studio does not link its pilot pairing page from its footer; commit `6cb9224` removed that footer on purpose and the layout tests expect a "Guide" button instead. The page is linked from `/`, `/palettes/` and `/colours/`.
+- PR #16 reviews on `7c5587b`: Codex found no major issues, and CI passed. CodeRabbit left 6 minor comments:
+  - **Confirmed and fixed in `17f1c5d`:** the partner table on Wada colour pages was headed "Wada's partners" although curated palettes now feed it. The CSS colour partner text credited only the nearest Wada colour. Regression checks failed first.
+  - **Confirmed and fixed in `3b1fdcf`:** PLAN.md still listed the M0 gaps as open, and it overstated the viewport test coverage.
+  - **Deferred to that milestone's plan check, since they change approved requirements:** the M2 slug-collision test must check full paths, because `/colours/olive` and `/css-colours/olive` already coexist. The M3 guide's bare `/paint/?lighting=` links don't decode, so they need the encoder.
 - Residual risks and blockers: no frozen acceptance tests, because M0 predates the process; its coverage comes from tests written by the implementing agents.
 - Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix), `7c5587b` (1.7.0); PR #16 to `main`
 - Next action: PR bot reviews and CI on #16, then maintainer merge

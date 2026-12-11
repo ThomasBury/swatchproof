@@ -61,7 +61,7 @@ The site is organized around four complementary pillars. Any change must build o
 - **Existing capabilities:** 348 combinations from Sanzo Wada's *A Dictionary of Color Combinations* (`public/wada-combinations.json`) and 32 named palettes (`src/named-combinations.json`), plus 6 studio starter examples (`src/examples.json`). Each palette page (`/palettes/wada-1`..`wada-348` and `/palettes/<slug>`) renders HEX, RGB, and OKLCH values, unrounded WCAG 2.2 pairwise contrast tables (`pairResults`), automatic website role assignments (`assignWeb`), `:root` CSS custom properties, related palettes sharing HEX values, 1200×630 Open Graph and 1000×1500 Pinterest PNGs, and one-click links to `/paint/` and `/web/`.
 - **Identified gaps to fix:**
   - *Fixed in Milestone 0:* 28 of the 32 entries in `src/named-combinations.json` lacked `note` rationales and 27 lacked `tags`; 10 entries (`lines 176–262`) used raw Pantone strings as titles.
-  - No curated thematic collection pages exist yet, and the studio `Style` filter (`Bold`, `Warm Neutral`) only matches 2–5 palettes because tags are sparse.
+  - *Fixed in Milestone 1:* no curated thematic collection pages existed, and the studio `Style` filter (`Bold`, `Warm Neutral`) matched only 2–5 palettes because tags were sparse.
 
 ### C. Colour Encyclopedia (`/colours/` and `/css-colours/`)
 
