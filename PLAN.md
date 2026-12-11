@@ -61,7 +61,7 @@ The site is organized around four complementary pillars. Any change must build o
 - **Existing capabilities:** 348 combinations from Sanzo Wada's *A Dictionary of Color Combinations* (`public/wada-combinations.json`) and 32 named palettes (`src/named-combinations.json`), plus 6 studio starter examples (`src/examples.json`). Each palette page (`/palettes/wada-1`..`wada-348` and `/palettes/<slug>`) renders HEX, RGB, and OKLCH values, unrounded WCAG 2.2 pairwise contrast tables (`pairResults`), automatic website role assignments (`assignWeb`), `:root` CSS custom properties, related palettes sharing HEX values, 1200×630 Open Graph and 1000×1500 Pinterest PNGs, and one-click links to `/paint/` and `/web/`.
 - **Identified gaps to fix:**
   - *Fixed in Milestone 0:* 28 of the 32 entries in `src/named-combinations.json` lacked `note` rationales and 27 lacked `tags`; 10 entries (`lines 176–262`) used raw Pantone strings as titles.
-  - No curated thematic collection pages exist yet, and the studio `Style` filter (`Bold`, `Warm Neutral`) only matches 2–5 palettes because tags are sparse.
+  - No curated thematic collection pages exist yet, and the studio `Style` filter matches only 16 `Bold` and 8 `Warm Neutral` palettes, all from the 32 curated palettes, because the 348 Wada palettes carry no Style tags.
 
 ### C. Colour Encyclopedia (`/colours/` and `/css-colours/`)
 
@@ -70,7 +70,8 @@ The site is organized around four complementary pillars. Any change must build o
   - 139 distinct CSS named colour pages (`/css-colours/<keyword>`, collapsing `grey`/`aqua`/`fuchsia` aliases) with keyword aliases, HEX, RGB, HSL, OKLCH, a 9-step OKLCH lightness scale (`lightnessScale`), CSS variable output, nearest Wada colour and its partners, readable text pairing (`textPairing`), and 6 nearest CSS colours.
 - **Identified gaps to fix:**
   - *Fixed in Milestone 0:* `colourPage` and `cssColourPage` (`src/pages.ts:393, 465`) only searched `collection` (348 Wada combinations) and ignored `named` (`src/named-combinations.json`).
-  - *Fixed in Milestone 0:* `codesTable` (`src/pages.ts:279`) only linked palette swatches to `/colours/` if an exact Wada HEX matched, leaving non-Wada swatches unlinked even when a CSS colour or similar Wada colour exists.
+  - *Fixed in Milestone 0:* `codesTable` (`src/pages.ts:279`) only linked palette swatches to `/colours/` if an exact Wada HEX matched; swatches that exactly match a CSS named colour now link to `/css-colours/<keyword>`.
+  - Still open: swatches that match neither exactly (for example Nordic Limewash's Soft sage) stay unlinked, even when a similar Wada colour exists.
   - Partner colours are sorted solely by WCAG contrast ratio (`sort((a, b) => b.ratio - a.ratio)`), which puts black or white first and buries tonal, analogous, and accent pairings.
   - Common interior/design colour terms already defined in `src/colour-name.ts:21–38` (such as `sage-green`, `terracotta`, `burgundy`, `taupe`, `charcoal`, `cream`, `dusty-rose`, `mustard`, `rust`) have no dedicated encyclopedia/pairing pages because they are neither Wada pigment names nor CSS keywords.
 
