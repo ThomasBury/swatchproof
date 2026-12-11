@@ -68,6 +68,8 @@ test("colour and palette pages connect curated palettes, CSS colour codes and re
   assert.match(byPath.get("/colours/white")!, /href="\/palettes\/developer-docs"/);
   assert.match(byPath.get("/css-colours/white")!, /href="\/palettes\/developer-docs"/);
   assert.match(byPath.get("/css-colours/orchid")!, /href="\/palettes\/malachite-orchid"/);
+  const orchidPalettes = byPath.get("/css-colours/orchid")!.match(/<h2 id="palettes-title">([^<]*)<\/h2>/)?.[1];
+  assert.match(orchidPalettes ?? "", /^Palettes with Orchid( or .+)?$/, "palettes holding the CSS colour itself are credited to it, not only to the nearest Wada colour");
   assert.match(byPath.get("/palettes/developer-docs")!, /href="\/colours\/white">Paper white<\/a>/);
   assert.match(byPath.get("/palettes/malachite-orchid")!, /href="\/css-colours\/orchid">Orchid<\/a>/);
   assert.match(byPath.get("/palettes/nordic-limewash")!, new RegExp(`href="${paintPilotPath}"`));
