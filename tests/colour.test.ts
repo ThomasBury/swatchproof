@@ -4,6 +4,7 @@ import { getColorDisplayName } from "../src/colour-name.ts";
 import {
   contrast,
   correction,
+  pairingGroups,
   passes,
   suggestions,
   toHex,
@@ -66,6 +67,16 @@ test("contrast uses unrounded sRGB luminance including near the threshold", () =
   assert.equal(near.toFixed(2), "4.50");
   assert.equal(passes(near), false);
   assert.equal(passes(4.5), true);
+});
+test("pairing recommendations only offer accessible text at full precision", () => {
+  const base = "#FFFFFF";
+  const below = { name: "Warm grey", hex: "#777773", palettes: 2 };
+  const above = { name: "Grey", hex: "#767676", palettes: 1 };
+  const groups = pairingGroups(base, [below, above]);
+  assert.equal(contrast(base, below.hex).toFixed(2), "4.50");
+  assert.ok(groups.tonal.some(({ hex }) => hex === below.hex));
+  assert.ok(groups.text.some(({ hex }) => hex === above.hex));
+  assert.ok(groups.text.every(({ ratio }) => ratio >= 4.5));
 });
 test("final serialized corrections pass for light, dark and mid-tone backgrounds", () => {
   for (const bg of ["#FF0000", "#777777", "#EEEEEE", "#000000", "#336699"]) {

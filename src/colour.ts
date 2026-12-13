@@ -61,6 +61,48 @@ export function neutralText(bg: string) {
     ? "#000000"
     : "#FFFFFF";
 }
+
+export interface PairingColour {
+  name: string;
+  hex: string;
+  palettes: number;
+}
+
+export function pairingGroups(hex: string, partners: PairingColour[]) {
+  const base = oklch(hex)!;
+  const paletteColours = [...partners].sort((a, b) => b.palettes - a.palettes);
+  const text = neutralText(hex);
+  const generated = (["ceiling", "feature"] as const).flatMap((target) =>
+    suggestions(hex, target, hex).map(({ name, value }) => ({ name, hex: value, palettes: 0 })));
+  const seen = new Set([hex]);
+  const candidates = [...paletteColours, ...generated, { name: text === "#000000" ? "Black" : "White", hex: text, palettes: 0 }]
+    .filter((colour) => {
+      if (seen.has(colour.hex)) return false;
+      seen.add(colour.hex);
+      return true;
+    }).map((colour) => {
+      const { l, c, h } = oklch(colour.hex)!;
+      const lightness = Math.abs(base.l - l);
+      const hue = Math.abs((base.h ?? 0) - (h ?? 0));
+      const hueGap = Math.min(hue, 360 - hue);
+      // Near-neutral swatches have no reliable hue relationship.
+      const bothChromatic = base.c >= 0.025 && c >= 0.025;
+      return {
+        ...colour,
+        ratio: contrast(hex, colour.hex),
+        tonal: c < 0.045 || (bothChromatic && hueGap <= 22 && lightness >= 0.06),
+        harmonious: (bothChromatic && hueGap <= 45) || (base.c < 0.025 && c < 0.025 && lightness <= 0.18) || colour.palettes >= 2,
+        accent: lightness >= 0.18 || (bothChromatic && hueGap >= 45) || (base.c < 0.025 && c >= 0.07),
+      };
+    });
+  return {
+    tonal: candidates.filter(({ tonal }) => tonal).slice(0, 3),
+    harmonious: candidates.filter(({ harmonious }) => harmonious).slice(0, 3),
+    accent: candidates.filter(({ accent }) => accent).slice(0, 3),
+    text: candidates.filter(({ ratio }) => passes(ratio)).slice(0, 3),
+  };
+}
+
 export function correction(fg: string, bg: string): string | null {
   if (passes(contrast(fg, bg))) return null;
   const base = oklch(fg)!;

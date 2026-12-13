@@ -75,4 +75,8 @@ PR unit: M2
 - Route audit: the generated sitemap has 159 Wada and 139 CSS colour detail URLs. Eleven slugs occur in both namespaces, including `olive`. All nine everyday colour slugs listed as gaps in M2 lack an exact detail URL in both namespaces.
 - Plan decisions: check full canonical path uniqueness and preserve manual colour selection in both studios.
 - Plan challenge: Claude (high effort) confirmed the nine free routes and existing editor role constraints. Use current share links, preserve the Wada index and its frozen M1 test by surfacing new pages from the homepage, reuse existing swatches for dusty rose and rust, and identify nearest-Wada palette matches. The challenge proposed new HEX values, a fixed number of results in every group, and dropping Paint links for text pairings. The existing swatches and both studio previews satisfy the milestone without those changes.
-- Next action: freeze independent acceptance tests.
+- Acceptance tests: Claude (high effort) wrote `tests/m2-colour-pairings.acceptance.test.ts` from the plan and public interfaces. Frozen at `e4ce768a6151040bda4eaf8f60336839a210a3be`.
+- Red run: `node --experimental-strip-types tests/m2-colour-pairings.acceptance.test.ts` → 1 on the base implementation. Four preservation checks passed and 13 checks failed for the missing pages or pairing recommendations.
+- Candidate checks: `just check` → 0 (61 unit tests, including all 17 acceptance tests, production build and 54 browser tests). `git diff --exit-code e4ce768 -- tests/m2-colour-pairings.acceptance.test.ts tests/m1-collections.acceptance.test.ts` → 0.
+- Manual choice check: local Playwright smoke → 0. Sage green fit a 320-pixel viewport, and its recommended pair opened with the displayed HEX values in both studios. Both accepted a different HEX via their existing edit controls.
+- Next action: independent read-only review of the committed implementation.

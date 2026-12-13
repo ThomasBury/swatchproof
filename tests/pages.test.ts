@@ -37,7 +37,7 @@ test("featured Wada palettes keep their Style tags and the dev server tracks the
 });
 
 test("the site has one unique page per palette, colour and section", () => {
-  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length);
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length + 9);
   assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
   assert.equal(pageFile("/"), "index.html");
   assert.equal(pageFile("/palettes/"), "palettes/index.html");
