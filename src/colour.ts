@@ -90,11 +90,12 @@ export function pairingGroups(hex: string, partners: PairingColour[]) {
       // Near-neutral swatches have no reliable hue relationship.
       const bothChromatic = base.c >= 0.025 && c >= 0.025;
       const related = (bothChromatic && hueGap <= 45) || (base.c < 0.025 && c < 0.025 && lightness <= 0.18);
+      const tonalStep = bothChromatic && hueGap <= 22 && lightness >= 0.06 && c <= base.c + 0.02;
       return {
         ...colour,
         lighter: l >= base.l,
         ratio: contrast(hex, colour.hex),
-        tonal: c < 0.045 || (bothChromatic && hueGap <= 22 && lightness >= 0.06),
+        tonal: c < 0.045 || tonalStep,
         related,
         accent: lightness >= 0.18 || (bothChromatic && hueGap >= 45) || (base.c < 0.025 && c >= 0.07),
       };
@@ -104,10 +105,11 @@ export function pairingGroups(hex: string, partners: PairingColour[]) {
   const harmonious = candidates.filter(({ related, palettes }) => related || palettes >= 2)
     .sort((a, b) => Number(tonalHexes.has(a.hex)) - Number(tonalHexes.has(b.hex))
       || Number(b.related) - Number(a.related) || b.palettes - a.palettes).slice(0, 3);
-  const harmonyHexes = new Set(harmonious.map(({ hex }) => hex));
+  const companionHexes = new Set([...tonal, ...harmonious].map(({ hex }) => hex));
   const accents = candidates.filter(({ accent }) => accent)
-    .sort((a, b) => Number(harmonyHexes.has(a.hex)) - Number(harmonyHexes.has(b.hex))
-      || Number(b.ratio >= 3) - Number(a.ratio >= 3) || b.palettes - a.palettes || b.ratio - a.ratio).slice(0, 3);
+    .sort((a, b) => Number(b.ratio >= 3) - Number(a.ratio >= 3)
+      || Number(companionHexes.has(a.hex)) - Number(companionHexes.has(b.hex))
+      || b.palettes - a.palettes || b.ratio - a.ratio).slice(0, 3);
   return {
     tonal,
     harmonious,

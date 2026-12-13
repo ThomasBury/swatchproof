@@ -93,6 +93,12 @@ test("harmonies use nearby hues and accents favour contrast over repeated palett
   assert.ok(groups.accent[0].ratio >= 3);
   assert.ok(groups.accent.every(({ hex }) => !groups.harmonious.some((partner) => partner.hex === hex)));
 });
+test("tonal suggestions for Cream preserve its soft chroma", () => {
+  const orange = { hex: "#F3A257", name: "Orange", palettes: 3 };
+  const groups = pairingGroups("#F3E5D5", [orange]);
+  assert.ok(groups.tonal.length > 0);
+  assert.ok(groups.tonal.every(({ hex }) => hex !== orange.hex));
+});
 test("final serialized corrections pass for light, dark and mid-tone backgrounds", () => {
   for (const bg of ["#FF0000", "#777777", "#EEEEEE", "#000000", "#336699"]) {
     const fix = correction(bg, bg)!;

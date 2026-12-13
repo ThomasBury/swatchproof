@@ -184,13 +184,18 @@ test("accessible text previews reuse the readable colour for dashboard accents",
   }
 });
 
-test("Mustard offers different tonal and harmonious partners when alternatives exist", () => {
-  const html = byPath.get("/colours/mustard")!;
-  const partners = (heading: string) => {
-    const table = html.match(new RegExp(`<table aria-label="${heading}">([\\s\\S]*?)<\\/table>`))![1];
-    return [...table.matchAll(/<code>(#[0-9A-F]{6})<\/code>/g)].map(([, hex]) => hex).sort();
-  };
-  assert.notDeepEqual(partners("Tonal &amp; neutral partners"), partners("Harmonious &amp; analogous partners"));
+test("pairing roles offer different partners when alternatives exist", () => {
+  for (const [path, otherRole] of [
+    ["/colours/mustard", "Harmonious &amp; analogous partners"],
+    ["/css-colours/beige", "Contrasting accents"],
+  ]) {
+    const html = byPath.get(path)!;
+    const partners = (heading: string) => {
+      const table = html.match(new RegExp(`<table aria-label="${heading}">([\\s\\S]*?)<\\/table>`))![1];
+      return [...table.matchAll(/<code>(#[0-9A-F]{6})<\/code>/g)].map(([, hex]) => hex).sort();
+    };
+    assert.notDeepEqual(partners("Tonal &amp; neutral partners"), partners(otherRole), path);
+  }
 });
 
 test("pages escape palette names and notes", () => {
