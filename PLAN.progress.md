@@ -74,4 +74,5 @@ PR unit: M2
 - Pre-existing failures: none in the baseline run.
 - Route audit: the generated sitemap has 159 Wada and 139 CSS colour detail URLs. Eleven slugs occur in both namespaces, including `olive`. All nine everyday colour slugs listed as gaps in M2 lack an exact detail URL in both namespaces.
 - Plan decisions: check full canonical path uniqueness and preserve manual colour selection in both studios.
-- Next action: challenge open design choices and freeze independent acceptance tests.
+- Plan challenge: Claude (high effort) confirmed the nine free routes and existing editor role constraints. Use current share links, preserve the Wada index and its frozen M1 test by surfacing new pages from the homepage, reuse existing swatches for dusty rose and rust, and identify nearest-Wada palette matches. The challenge proposed new HEX values, a fixed number of results in every group, and dropping Paint links for text pairings. The existing swatches and both studio previews satisfy the milestone without those changes.
+- Next action: freeze independent acceptance tests.
