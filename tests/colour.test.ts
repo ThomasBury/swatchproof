@@ -4,6 +4,7 @@ import { getColorDisplayName } from "../src/colour-name.ts";
 import {
   contrast,
   correction,
+  pairingGroups,
   passes,
   suggestions,
   toHex,
@@ -66,6 +67,37 @@ test("contrast uses unrounded sRGB luminance including near the threshold", () =
   assert.equal(near.toFixed(2), "4.50");
   assert.equal(passes(near), false);
   assert.equal(passes(4.5), true);
+});
+test("pairing recommendations only offer accessible text at full precision", () => {
+  const base = "#FFFFFF";
+  const below = { name: "Warm grey", hex: "#777773", palettes: 2 };
+  const above = { name: "Grey", hex: "#767676", palettes: 1 };
+  const groups = pairingGroups(base, [below, above]);
+  assert.equal(contrast(base, below.hex).toFixed(2), "4.50");
+  assert.ok(groups.tonal.some(({ hex }) => hex === below.hex));
+  assert.ok(groups.text.some(({ hex }) => hex === above.hex));
+  assert.ok(groups.text.every(({ ratio }) => ratio >= 4.5));
+});
+test("harmonies use nearby hues and accents favour contrast over repeated palette matches", () => {
+  const sample = (h: number) => toHex({ mode: "oklch", l: 0.62, c: 0.15, h });
+  const nearby = sample(355);
+  const weakAccent = sample(160);
+  const strongAccent = "#F5F0E6";
+  const groups = pairingGroups(sample(5), [
+    { name: "Distant hue", hex: weakAccent, palettes: 8 },
+    { name: "Cream", hex: strongAccent, palettes: 4 },
+    { name: "Neighbouring hue", hex: nearby, palettes: 1 },
+  ]);
+  assert.equal(groups.harmonious[0].hex, nearby);
+  assert.ok(groups.accent.some(({ hex }) => hex === strongAccent));
+  assert.ok(groups.accent[0].ratio >= 3);
+  assert.ok(groups.accent.every(({ hex }) => !groups.harmonious.some((partner) => partner.hex === hex)));
+});
+test("tonal suggestions for Cream preserve its soft chroma", () => {
+  const orange = { hex: "#F3A257", name: "Orange", palettes: 3 };
+  const groups = pairingGroups("#F3E5D5", [orange]);
+  assert.ok(groups.tonal.length > 0);
+  assert.ok(groups.tonal.every(({ hex }) => hex !== orange.hex));
 });
 test("final serialized corrections pass for light, dark and mid-tone backgrounds", () => {
   for (const bg of ["#FF0000", "#777777", "#EEEEEE", "#000000", "#336699"]) {

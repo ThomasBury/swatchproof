@@ -61,6 +61,63 @@ export function neutralText(bg: string) {
     ? "#000000"
     : "#FFFFFF";
 }
+
+export interface PairingColour {
+  name: string;
+  hex: string;
+  palettes: number;
+  nearestWada?: string;
+}
+
+export function pairingGroups(hex: string, partners: PairingColour[]) {
+  const base = oklch(hex)!;
+  const paletteColours = [...partners].sort((a, b) => b.palettes - a.palettes);
+  const text = neutralText(hex);
+  const generated = (["ceiling", "feature"] as const).flatMap((target) =>
+    suggestions(hex, target, hex).map(({ name, value }) => ({ name, hex: value, palettes: 0 })));
+  const seen = new Set([hex]);
+  const colours: PairingColour[] = [...paletteColours, ...generated, { name: text === "#000000" ? "Black" : "White", hex: text, palettes: 0 }];
+  const candidates = colours
+    .filter((colour) => {
+      if (seen.has(colour.hex)) return false;
+      seen.add(colour.hex);
+      return true;
+    }).map((colour) => {
+      const { l, c, h } = oklch(colour.hex)!;
+      const lightness = Math.abs(base.l - l);
+      const hue = Math.abs((base.h ?? 0) - (h ?? 0));
+      const hueGap = Math.min(hue, 360 - hue);
+      // Near-neutral swatches have no reliable hue relationship.
+      const bothChromatic = base.c >= 0.025 && c >= 0.025;
+      const related = (bothChromatic && hueGap <= 45) || (base.c < 0.025 && c < 0.025 && lightness <= 0.18);
+      const tonalStep = bothChromatic && hueGap <= 22 && lightness >= 0.06 && c <= base.c + 0.02;
+      return {
+        ...colour,
+        lighter: l >= base.l,
+        ratio: contrast(hex, colour.hex),
+        tonal: c < 0.045 || tonalStep,
+        related,
+        accent: lightness >= 0.18 || (bothChromatic && hueGap >= 45) || (base.c < 0.025 && c >= 0.07),
+      };
+    });
+  const tonal = candidates.filter(({ tonal }) => tonal).slice(0, 3);
+  const tonalHexes = new Set(tonal.map(({ hex }) => hex));
+  const harmonious = candidates.filter(({ related, palettes }) => related || palettes >= 2)
+    .sort((a, b) => Number(tonalHexes.has(a.hex)) - Number(tonalHexes.has(b.hex))
+      || Number(b.related) - Number(a.related) || b.palettes - a.palettes).slice(0, 3);
+  const companionHexes = new Set([...tonal, ...harmonious].map(({ hex }) => hex));
+  const accents = candidates.filter(({ accent }) => accent)
+    .sort((a, b) => Number(b.ratio >= 3) - Number(a.ratio >= 3)
+      || Number(companionHexes.has(a.hex)) - Number(companionHexes.has(b.hex))
+      || b.palettes - a.palettes || b.ratio - a.ratio).slice(0, 3);
+  return {
+    tonal,
+    harmonious,
+    accent: accents,
+    text: candidates.filter(({ ratio }) => passes(ratio)).slice(0, 3),
+  };
+}
+
 export function correction(fg: string, bg: string): string | null {
   if (passes(contrast(fg, bg))) return null;
   const base = oklch(fg)!;

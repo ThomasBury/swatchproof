@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { oklch } from "culori";
 import { loadConfigFromFile, normalizePath } from "vite";
 import { decode, neutral } from "../src/design.ts";
 import collectionsData from "../src/collections-data.json" with { type: "json" };
@@ -37,7 +38,7 @@ test("featured Wada palettes keep their Style tags and the dev server tracks the
 });
 
 test("the site has one unique page per palette, colour and section", () => {
-  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length);
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length + 9);
   assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
   assert.equal(pageFile("/"), "index.html");
   assert.equal(pageFile("/palettes/"), "palettes/index.html");
@@ -156,6 +157,45 @@ test("pair results use the unrounded ratio", () => {
   assert.equal(result.ratio.toFixed(2), "4.50");
   assert.equal(result.body, false);
   assert.equal(result.large, true);
+});
+
+test("Terracotta's recommendations credit the nearest Wada colour and preview darker partners on the feature wall", () => {
+  const html = byPath.get("/colours/terracotta")!;
+  const recommendations = html.match(/<section aria-labelledby="recommendations-title">[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(recommendations, /Light Brown Drab[^<]*nearest Wada/);
+  assert.doesNotMatch(recommendations, /<small>Palette partner<\/small>/);
+  assert.match(byPath.get("/colours/sage-green")!, /Warm cream<br><small>Palette partner<\/small>/);
+  const previews = [...recommendations.matchAll(/href="(\/paint\/\?[^"]+)"/g)]
+    .map(([, href]) => decode("paint", new URL(href.replaceAll("&amp;", "&"), options.origin).searchParams)!);
+  const darkPairs = previews.filter(({ colours, pair }) => oklch(colours[pair])!.l < oklch(colours.wall)!.l);
+  assert.ok(darkPairs.length > 0);
+  assert.ok(darkPairs.every(({ pair }) => pair === "feature"));
+});
+
+test("accessible text previews reuse the readable colour for dashboard accents", () => {
+  const table = byPath.get("/colours/dusty-rose")!
+    .match(/<table aria-label="Accessible text pairings">([\s\S]*?)<\/table>/)![1];
+  const links = [...table.matchAll(/href="(\/web\/\?[^"]+)"/g)];
+  assert.ok(links.length > 0);
+  for (const [, href] of links) {
+    const design = decode("web", new URL(href.replaceAll("&amp;", "&"), options.origin).searchParams)!;
+    assert.equal(design.colours.accent, design.colours.text);
+    assert.ok(contrast(design.colours.accent, design.colours.background) >= 4.5);
+  }
+});
+
+test("pairing roles offer different partners when alternatives exist", () => {
+  for (const [path, otherRole] of [
+    ["/colours/mustard", "Harmonious &amp; analogous partners"],
+    ["/css-colours/beige", "Contrasting accents"],
+  ]) {
+    const html = byPath.get(path)!;
+    const partners = (heading: string) => {
+      const table = html.match(new RegExp(`<table aria-label="${heading}">([\\s\\S]*?)<\\/table>`))![1];
+      return [...table.matchAll(/<code>(#[0-9A-F]{6})<\/code>/g)].map(([, hex]) => hex).sort();
+    };
+    assert.notDeepEqual(partners("Tonal &amp; neutral partners"), partners(otherRole), path);
+  }
 });
 
 test("pages escape palette names and notes", () => {

@@ -4,7 +4,7 @@
 
 Swatchproof is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The home page at `/` introduces both editors.
 
-The build also generates a static page for every palette (`/palettes/`) and every Wada colour (`/colours/`) and every CSS named colour (`/css-colours/`, with a nine-step shade scale and Wada colours that go with it), thematic palette collections (`/palettes/collections/`) such as warm neutrals or dark-mode interfaces, plus About and Privacy pages. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links that open the palette in either editor. The pages need no JavaScript. [Page generator](src/pages.ts)
+The build generates static palette pages (`/palettes/`), thematic collections (`/palettes/collections/`), Wada and everyday colour pages (`/colours/`), CSS named colour pages (`/css-colours/`), plus About and Privacy pages. Colour pages group pairings by use and link each recommendation to both studios. Everyday and CSS colour pages include a nine-step shade scale. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links to either studio. The pages work without JavaScript. [Page generator](src/pages.ts)
 
 ## Run locally
 
@@ -49,7 +49,7 @@ The build generates both pairing pages from the editor templates. Their pairing 
 
 ### Share images
 
-Each palette, Wada colour, and CSS colour page gets a landscape preview for shared links and a portrait image for **Save to Pinterest**. The build renders both PNGs from the page’s swatches and bundled fonts. Dev and production builds reuse cached images in `node_modules/.cache/swatchproof-images/`.
+Each palette, collection, and colour detail page gets a landscape preview for shared links and a portrait image for **Save to Pinterest**. The build renders both PNGs from the page’s swatches and bundled fonts. Dev and production builds reuse cached images in `node_modules/.cache/swatchproof-images/`.
 
 To claim `swatchproof.com` on Pinterest using an HTML tag, set `SWATCHPROOF_PINTEREST_VERIFY` in Cloudflare **Settings → Builds → Variables** to the 32-character value of the tag’s `content` attribute. The save links work without this variable. [Claim your website on Pinterest](https://help.pinterest.com/en/business/article/claim-your-website)
 

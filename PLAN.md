@@ -166,6 +166,8 @@ Complete and validate one milestone at a time using `just check`.
 
 **Dependencies:** Milestone 0.
 
+**Risk:** Medium. **PR unit:** M2.
+
 **Deliverables:**
 1. **Role-grouped pairing recommendations in `src/pages.ts` and `src/colour.ts`:**
    - On `/colours/<slug>` and `/css-colours/<keyword>` pages, retain the WCAG text-contrast column for legibility, and organize recommended pairings using OKLCH (`l`, `c`, `h`), `suggestions(...)`, and Wada/curated co-occurrence into practical roles:
@@ -174,14 +176,17 @@ Complete and validate one milestone at a time using `just check`.
      - **Contrasting accents** (feature wall, door, or UI button accent pairings).
      - **Accessible text pairings** (foreground/background pairs with unrounded WCAG contrast `≥ 4.5:1`).
    - Provide one-click links for recommended combinations that open `/paint/?mode=pair...` and `/web/?mode=site...` with those colours assigned to meaningful roles.
+   - Keep both recommended HEX values in each preview. Use wall and ceiling or wall and feature in Paint, and background with accent or text in Website. The Website surface colour follows the background as it does today.
+   - Preserve manual colour selection in both studios and keep existing share links working.
 2. **Curated pages for missing everyday design colours:**
    - Audit high-demand everyday colour names against the existing 159 `/colours/` and 139 `/css-colours/` slugs.
    - Where a canonical page already exists (`navy`, `olive`, `beige`, `lavender`, `forestgreen`, `olive-green`), enrich that page and link synonyms to it.
-   - Where neither Wada nor CSS keywords include the common colour name (specifically curated reference colours from `src/colour-name.ts:21–38` such as `sage-green`, `terracotta`, `burgundy`, `taupe`, `charcoal`, `cream`, `dusty-rose`, `mustard`, `rust`), generate dedicated pages under `/colours/<slug>` with HEX/RGB/HSL/OKLCH codes, a 9-step OKLCH lightness scale, role-grouped pairings, matching palettes from `all`, and direct studio links.
+   - Add dedicated pages for `sage-green`, `terracotta`, `burgundy`, `taupe`, `charcoal`, `cream`, `dusty-rose`, `mustard`, and `rust` under `/colours/<slug>`. Use the existing Swatchproof reference colours, with Flower Market’s Flamingo Plume as the dusty rose sample and the Burnt Orange reference as the rust sample. Each page has HEX/RGB/HSL/OKLCH codes, a 9-step OKLCH lightness scale, role-grouped pairings, matching palettes from `all`, and direct studio links. Identify any nearest-Wada matches as such.
+   - Link the everyday colour pages from the homepage. Preserve the Wada index and CSS colour routes.
 
 **Verification checks:**
 - Unit tests in `tests/colour.test.ts` and `tests/pages.test.ts` verify:
-  - Zero slug collisions across Wada colours, CSS colours, and added everyday colour pages.
+  - Every canonical colour URL has a unique full path. Preserve the existing Wada and CSS paths, including shared slugs in their distinct namespaces.
   - Every studio preview link on every colour page decodes cleanly via `decode("paint", ...)` and `decode("web", ...)`.
   - All contrast badges match unrounded WCAG 2.2 ratios.
 
