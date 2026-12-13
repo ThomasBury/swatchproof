@@ -64,8 +64,8 @@ PR unit: M1
 
 ## M2 — Upgrade colour pairing recommendations and fill everyday colour gaps
 
-Status: blocked
-Risk: high proposed, pending approval
+Status: in-progress
+Risk: medium (approved 2026-12-13)
 Depends on: M0 (merged)
 PR unit: M2
 
@@ -73,4 +73,5 @@ PR unit: M2
 - Baseline checks: `just check` → 0 (TypeScript, 43 unit tests, production build and 54 browser tests).
 - Pre-existing failures: none in the baseline run.
 - Route audit: the generated sitemap has 159 Wada and 139 CSS colour detail URLs. Eleven slugs occur in both namespaces, including `olive`. All nine everyday colour slugs listed as gaps in M2 lack an exact detail URL in both namespaces.
-- Next action: confirm the risk tier and approve full canonical path uniqueness before freezing acceptance tests.
+- Plan decisions: check full canonical path uniqueness and preserve manual colour selection in both studios.
+- Next action: challenge open design choices and freeze independent acceptance tests.
