@@ -64,7 +64,7 @@ PR unit: M1
 
 ## M2 — Upgrade colour pairing recommendations and fill everyday colour gaps
 
-Status: in-progress
+Status: ready-for-review
 Risk: medium (approved 2026-12-13)
 Depends on: M0 (merged)
 PR unit: M2
@@ -85,4 +85,9 @@ PR unit: M2
 - Revised checks: `just check` → 0 on `9f62a3d` (63 unit tests and 54 browser tests). The Sage green manual-colour smoke passed again.
 - Review round 2: Claude (high effort) reviewed `9f62a3dc784ea394a32f338763ccfd2de73695d6` and found no blocking or major issues. Its three minor findings are in `/tmp/swatchproof-m2-review-9f62a3d.md`.
 - Confirmed and fixed: text previews reuse the accessible text colour for accents instead of carrying the starter accent. Harmony recommendations prefer partners that the tonal group has not already shown. The README documents everyday pages, groupings, and share images. Both behaviour regressions failed before the fixes and passed afterwards.
-- Next action: verify the resulting candidate and complete the final independent check.
+- Review round 3: Claude (high effort) reviewed `6a741b1eb8c44b8238b88182e131a8861825d64a`, found no blocking or major issues, and confirmed the acceptance criteria. The report is in `/tmp/swatchproof-m2-review-6a741b1.md`.
+- Confirmed and fixed: accent recommendations prefer colours outside the companion groups at the same contrast level. Same-hue tonal steps keep chroma close to the base. The Beige and Cream regressions failed before these narrow ranking changes and passed afterwards.
+- Handoff candidate: `52a6e6ad8c2772b7ddf8826b68cbc9f8c7a87505`. The two ranking refinements after the last independent review were verified by the regression tests, full suite, and an audit of 307 colour pages.
+- Final checks: `just check` → 0 (66 unit tests, including all 17 frozen M2 tests, production build and 54 browser tests). The M1 and M2 frozen files match their committed versions. The local browser smoke passed after the final changes, including manual HEX edits in both studios and the accessible text preview.
+- Residual guidance: one hue-based accent on Light Pinkish Cinnamon has a displayed contrast of 1.04:1. The accessible text recommendations measure the selected colours on the page background. The Website studio reports contrast on its derived card surface separately.
+- Next action: human PR review. The branch and draft PR description at `/tmp/swatchproof-m2-pr.md` are ready.
