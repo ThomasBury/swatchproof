@@ -172,6 +172,27 @@ test("Terracotta's recommendations credit the nearest Wada colour and preview da
   assert.ok(darkPairs.every(({ pair }) => pair === "feature"));
 });
 
+test("accessible text previews reuse the readable colour for dashboard accents", () => {
+  const table = byPath.get("/colours/dusty-rose")!
+    .match(/<table aria-label="Accessible text pairings">([\s\S]*?)<\/table>/)![1];
+  const links = [...table.matchAll(/href="(\/web\/\?[^"]+)"/g)];
+  assert.ok(links.length > 0);
+  for (const [, href] of links) {
+    const design = decode("web", new URL(href.replaceAll("&amp;", "&"), options.origin).searchParams)!;
+    assert.equal(design.colours.accent, design.colours.text);
+    assert.ok(contrast(design.colours.accent, design.colours.background) >= 4.5);
+  }
+});
+
+test("Mustard offers different tonal and harmonious partners when alternatives exist", () => {
+  const html = byPath.get("/colours/mustard")!;
+  const partners = (heading: string) => {
+    const table = html.match(new RegExp(`<table aria-label="${heading}">([\\s\\S]*?)<\\/table>`))![1];
+    return [...table.matchAll(/<code>(#[0-9A-F]{6})<\/code>/g)].map(([, hex]) => hex).sort();
+  };
+  assert.notDeepEqual(partners("Tonal &amp; neutral partners"), partners("Harmonious &amp; analogous partners"));
+});
+
 test("pages escape palette names and notes", () => {
   const hostile: Combination = {
     id: '<script>alert("x")</script>',

@@ -82,4 +82,7 @@ PR unit: M2
 - Review round 1: Claude (high effort) reviewed `da9d1f2f4cbae705acfbc68bd4316ebbc67cb035`. Its report is in `/tmp/swatchproof-m2-review-da9d1f2.md`.
 - Confirmed and fixed: nearest-Wada co-occurrence now credits the source shade. Harmonious partners prioritise related hues and neutrals, while the contrasting group prefers distinct partners and useful UI contrast. Paint links use the ceiling for lighter tonal partners and the feature wall for darker ones.
 - Regressions: the ranking and Terracotta page checks failed before the fixes and passed afterwards. An audit of all 307 colour pages found zero false exact-palette attributions, zero darker ceiling recommendations, and zero identical or doubly overlapping harmony and accent lists. One hue-based accent remains below 1.1:1, down from 63 in the review. Its ratio is shown.
-- Next action: verify and independently review the corrections.
+- Revised checks: `just check` → 0 on `9f62a3d` (63 unit tests and 54 browser tests). The Sage green manual-colour smoke passed again.
+- Review round 2: Claude (high effort) reviewed `9f62a3dc784ea394a32f338763ccfd2de73695d6` and found no blocking or major issues. Its three minor findings are in `/tmp/swatchproof-m2-review-9f62a3d.md`.
+- Confirmed and fixed: text previews reuse the accessible text colour for accents instead of carrying the starter accent. Harmony recommendations prefer partners that the tonal group has not already shown. The README documents everyday pages, groupings, and share images. Both behaviour regressions failed before the fixes and passed afterwards.
+- Next action: verify the resulting candidate and complete the final independent check.

@@ -99,14 +99,17 @@ export function pairingGroups(hex: string, partners: PairingColour[]) {
         accent: lightness >= 0.18 || (bothChromatic && hueGap >= 45) || (base.c < 0.025 && c >= 0.07),
       };
     });
+  const tonal = candidates.filter(({ tonal }) => tonal).slice(0, 3);
+  const tonalHexes = new Set(tonal.map(({ hex }) => hex));
   const harmonious = candidates.filter(({ related, palettes }) => related || palettes >= 2)
-    .sort((a, b) => Number(b.related) - Number(a.related) || b.palettes - a.palettes).slice(0, 3);
+    .sort((a, b) => Number(tonalHexes.has(a.hex)) - Number(tonalHexes.has(b.hex))
+      || Number(b.related) - Number(a.related) || b.palettes - a.palettes).slice(0, 3);
   const harmonyHexes = new Set(harmonious.map(({ hex }) => hex));
   const accents = candidates.filter(({ accent }) => accent)
     .sort((a, b) => Number(harmonyHexes.has(a.hex)) - Number(harmonyHexes.has(b.hex))
       || Number(b.ratio >= 3) - Number(a.ratio >= 3) || b.palettes - a.palettes || b.ratio - a.ratio).slice(0, 3);
   return {
-    tonal: candidates.filter(({ tonal }) => tonal).slice(0, 3),
+    tonal,
     harmonious,
     accent: accents,
     text: candidates.filter(({ ratio }) => passes(ratio)).slice(0, 3),

@@ -222,7 +222,7 @@ function recommendedLinks(hex: string, partner: string, pair: Pair, asText: bool
   web.mode = "site";
   web.colours.background = hex;
   web.colours.text = asText ? partner : neutralText(hex);
-  if (!asText) web.colours.accent = partner;
+  web.colours.accent = partner;
   web.colours.onAccent = neutralText(web.colours.accent);
   return { paint: "/paint/?" + shareParams("paint", paint), web: "/web/?" + shareParams("web", web) };
 }
