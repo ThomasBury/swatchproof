@@ -4,7 +4,7 @@ Approved requirements live in `PLAN.md`. This file records execution state only.
 
 ## M0 — Codebase data hygiene and encyclopedia unification
 
-Status: ready-for-review
+Status: merged
 Risk: not set in the plan; treated as medium for the review (host's call, 2026-12-11)
 Depends on: none
 PR unit: M0
@@ -28,11 +28,11 @@ PR unit: M0
   - **Deferred to that milestone's plan check, since they change approved requirements:** the M2 slug-collision test must check full paths, because `/colours/olive` and `/css-colours/olive` already coexist. The M3 guide's bare `/paint/?lighting=` links don't decode, so they need the encoder.
 - Residual risks and blockers: no frozen acceptance tests, because M0 predates the process; its coverage comes from tests written by the implementing agents.
 - Commit / PR: `4aa61b8` (implementation), `adc16a4` (PLAN.md), `b374cbd` (review fix), `7c5587b` (1.7.0); PR #16 to `main`
-- Next action: PR bot reviews and CI on #16, then maintainer merge
+- Merged into `main` as `7019538` in PR #16 after the required GitHub Actions check passed on rerun.
 
 ## M1 — Curated thematic collections and studio filter alignment
 
-Status: ready-for-review
+Status: merged
 Risk: medium (approved 2026-12-09)
 Depends on: M0 (approved integration base: stacked on `feat/encyclopedia-unification`)
 PR unit: M1
@@ -60,4 +60,17 @@ PR unit: M1
   - Collection membership and Wada tags are editorial picks by the host; the maintainer may want to spot-check them.
   - `renderSite` skips unknown collection IDs instead of throwing, so it still renders partial fixtures; the acceptance test catches unknown IDs in the real data.
 - Commit / PR: `5d9d6a0` (implementation), `9514340` (review fix), `f5df43e` (1.8.0); PR stacked on #16 (base `feat/encyclopedia-unification`)
-- Next action: PR bot reviews and CI, then maintainer merge after #16
+- Merged into `main` as `c97c40a` in PR #17 after retargeting to `main` and passing the required GitHub Actions check on rerun.
+
+## M2 — Upgrade colour pairing recommendations and fill everyday colour gaps
+
+Status: blocked
+Risk: high proposed, pending approval
+Depends on: M0 (merged)
+PR unit: M2
+
+- Base SHA / branch: `c97c40a321fc57c607ee2f5bc3060efba355c640` (`main`) → `feat/m2-colour-pairings`.
+- Baseline checks: `just check` → 0 (TypeScript, 43 unit tests, production build and 54 browser tests).
+- Pre-existing failures: none in the baseline run.
+- Route audit: the generated sitemap has 159 Wada and 139 CSS colour detail URLs. Eleven slugs occur in both namespaces, including `olive`. All nine everyday colour slugs listed as gaps in M2 lack an exact detail URL in both namespaces.
+- Next action: confirm the risk tier and approve full canonical path uniqueness before freezing acceptance tests.
