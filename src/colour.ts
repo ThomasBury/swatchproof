@@ -66,6 +66,7 @@ export interface PairingColour {
   name: string;
   hex: string;
   palettes: number;
+  nearestWada?: string;
 }
 
 export function pairingGroups(hex: string, partners: PairingColour[]) {
@@ -75,7 +76,8 @@ export function pairingGroups(hex: string, partners: PairingColour[]) {
   const generated = (["ceiling", "feature"] as const).flatMap((target) =>
     suggestions(hex, target, hex).map(({ name, value }) => ({ name, hex: value, palettes: 0 })));
   const seen = new Set([hex]);
-  const candidates = [...paletteColours, ...generated, { name: text === "#000000" ? "Black" : "White", hex: text, palettes: 0 }]
+  const colours: PairingColour[] = [...paletteColours, ...generated, { name: text === "#000000" ? "Black" : "White", hex: text, palettes: 0 }];
+  const candidates = colours
     .filter((colour) => {
       if (seen.has(colour.hex)) return false;
       seen.add(colour.hex);
@@ -87,18 +89,26 @@ export function pairingGroups(hex: string, partners: PairingColour[]) {
       const hueGap = Math.min(hue, 360 - hue);
       // Near-neutral swatches have no reliable hue relationship.
       const bothChromatic = base.c >= 0.025 && c >= 0.025;
+      const related = (bothChromatic && hueGap <= 45) || (base.c < 0.025 && c < 0.025 && lightness <= 0.18);
       return {
         ...colour,
+        lighter: l >= base.l,
         ratio: contrast(hex, colour.hex),
         tonal: c < 0.045 || (bothChromatic && hueGap <= 22 && lightness >= 0.06),
-        harmonious: (bothChromatic && hueGap <= 45) || (base.c < 0.025 && c < 0.025 && lightness <= 0.18) || colour.palettes >= 2,
+        related,
         accent: lightness >= 0.18 || (bothChromatic && hueGap >= 45) || (base.c < 0.025 && c >= 0.07),
       };
     });
+  const harmonious = candidates.filter(({ related, palettes }) => related || palettes >= 2)
+    .sort((a, b) => Number(b.related) - Number(a.related) || b.palettes - a.palettes).slice(0, 3);
+  const harmonyHexes = new Set(harmonious.map(({ hex }) => hex));
+  const accents = candidates.filter(({ accent }) => accent)
+    .sort((a, b) => Number(harmonyHexes.has(a.hex)) - Number(harmonyHexes.has(b.hex))
+      || Number(b.ratio >= 3) - Number(a.ratio >= 3) || b.palettes - a.palettes || b.ratio - a.ratio).slice(0, 3);
   return {
     tonal: candidates.filter(({ tonal }) => tonal).slice(0, 3),
-    harmonious: candidates.filter(({ harmonious }) => harmonious).slice(0, 3),
-    accent: candidates.filter(({ accent }) => accent).slice(0, 3),
+    harmonious,
+    accent: accents,
     text: candidates.filter(({ ratio }) => passes(ratio)).slice(0, 3),
   };
 }

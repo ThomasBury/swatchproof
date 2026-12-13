@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { oklch } from "culori";
 import { loadConfigFromFile, normalizePath } from "vite";
 import { decode, neutral } from "../src/design.ts";
 import collectionsData from "../src/collections-data.json" with { type: "json" };
@@ -156,6 +157,19 @@ test("pair results use the unrounded ratio", () => {
   assert.equal(result.ratio.toFixed(2), "4.50");
   assert.equal(result.body, false);
   assert.equal(result.large, true);
+});
+
+test("Terracotta's recommendations credit the nearest Wada colour and preview darker partners on the feature wall", () => {
+  const html = byPath.get("/colours/terracotta")!;
+  const recommendations = html.match(/<section aria-labelledby="recommendations-title">[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(recommendations, /Light Brown Drab[^<]*nearest Wada/);
+  assert.doesNotMatch(recommendations, /<small>Palette partner<\/small>/);
+  assert.match(byPath.get("/colours/sage-green")!, /Warm cream<br><small>Palette partner<\/small>/);
+  const previews = [...recommendations.matchAll(/href="(\/paint\/\?[^"]+)"/g)]
+    .map(([, href]) => decode("paint", new URL(href.replaceAll("&amp;", "&"), options.origin).searchParams)!);
+  const darkPairs = previews.filter(({ colours, pair }) => oklch(colours[pair])!.l < oklch(colours.wall)!.l);
+  assert.ok(darkPairs.length > 0);
+  assert.ok(darkPairs.every(({ pair }) => pair === "feature"));
 });
 
 test("pages escape palette names and notes", () => {

@@ -79,4 +79,7 @@ PR unit: M2
 - Red run: `node --experimental-strip-types tests/m2-colour-pairings.acceptance.test.ts` → 1 on the base implementation. Four preservation checks passed and 13 checks failed for the missing pages or pairing recommendations.
 - Candidate checks: `just check` → 0 (61 unit tests, including all 17 acceptance tests, production build and 54 browser tests). `git diff --exit-code e4ce768 -- tests/m2-colour-pairings.acceptance.test.ts tests/m1-collections.acceptance.test.ts` → 0.
 - Manual choice check: local Playwright smoke → 0. Sage green fit a 320-pixel viewport, and its recommended pair opened with the displayed HEX values in both studios. Both accepted a different HEX via their existing edit controls.
-- Next action: independent read-only review of the committed implementation.
+- Review round 1: Claude (high effort) reviewed `da9d1f2f4cbae705acfbc68bd4316ebbc67cb035`. Its report is in `/tmp/swatchproof-m2-review-da9d1f2.md`.
+- Confirmed and fixed: nearest-Wada co-occurrence now credits the source shade. Harmonious partners prioritise related hues and neutrals, while the contrasting group prefers distinct partners and useful UI contrast. Paint links use the ceiling for lighter tonal partners and the feature wall for darker ones.
+- Regressions: the ranking and Terracotta page checks failed before the fixes and passed afterwards. An audit of all 307 colour pages found zero false exact-palette attributions, zero darker ceiling recommendations, and zero identical or doubly overlapping harmony and accent lists. One hue-based accent remains below 1.1:1, down from 63 in the review. Its ratio is shown.
+- Next action: verify and independently review the corrections.

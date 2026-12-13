@@ -1,7 +1,7 @@
 import { colorsNamed, formatHex, hsl, oklab, oklch, rgb } from "culori";
 import { contrast, neutralText, pairingGroups, passes, toHex, type PairingColour } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
-import { example, shareParams } from "./design.ts";
+import { example, shareParams, type Pair } from "./design.ts";
 import { imagePath, imageSizes, type ImageSpec } from "./images.ts";
 import collectionsData from "./collections-data.json" with { type: "json" };
 import { assignWeb, combinationName, paletteCeiling, type Combination, type Swatch } from "./wada.ts";
@@ -211,24 +211,24 @@ export function colourEditorLinks(hex: string) {
   return { paint: "/paint/?" + shareParams("paint", paint), web: "/web/?" + shareParams("web", web) };
 }
 
-function recommendedLinks(hex: string, partner: string, role: keyof ReturnType<typeof pairingGroups>) {
+function recommendedLinks(hex: string, partner: string, pair: Pair, asText: boolean) {
   const paint = example("paint");
   paint.mode = "pair";
-  paint.pair = role === "tonal" ? "ceiling" : "feature";
+  paint.pair = pair;
   if (paint.pair === "ceiling") paint.ceilingMode = "manual";
   paint.colours.wall = hex;
   paint.colours[paint.pair] = partner;
   const web = example("web");
   web.mode = "site";
   web.colours.background = hex;
-  web.colours.text = role === "text" ? partner : neutralText(hex);
-  if (role !== "text") web.colours.accent = partner;
+  web.colours.text = asText ? partner : neutralText(hex);
+  if (!asText) web.colours.accent = partner;
   web.colours.onAccent = neutralText(web.colours.accent);
   return { paint: "/paint/?" + shareParams("paint", paint), web: "/web/?" + shareParams("web", web) };
 }
 
 const pairingRoles = {
-  tonal: ["Tonal & neutral partners", "Try a muted or same-hue partner on the ceiling or as a subtle website accent."],
+  tonal: ["Tonal & neutral partners", "Try a lighter partner on the ceiling or a deeper one on a feature wall. Either can work as a subtle website accent."],
   harmonious: ["Harmonious & analogous partners", "Try colours with nearby hues, similar neutrals or partners found together in several palettes."],
   accent: ["Contrasting accents", "Use a bigger shift in lightness or hue on a feature wall or a website accent."],
   text: ["Accessible text pairings", "Try these partners as body text on the page colour. Each pair reaches at least 4.5:1."],
@@ -240,11 +240,14 @@ function recommendations(name: string, hex: string, partners: PairingColour[]) {
     ${(Object.keys(pairingRoles) as (keyof typeof pairingRoles)[]).map((role) => {
       const [heading, description] = pairingRoles[role];
       const rows = groups[role].map((partner) => {
-        const links = recommendedLinks(hex, partner.hex, role);
+        const paintPair = role === "tonal" && partner.lighter ? "ceiling" : "feature";
+        const links = recommendedLinks(hex, partner.hex, paintPair, role === "text");
         const pair = escapeHtml(`${name} and ${partner.name}`);
-        return `<tr><th scope="row">${chip(hex)}${chip(partner.hex)} ${escapeHtml(partner.name)}<br><small>${partner.palettes ? "Palette partner" : "Swatchproof suggestion"}</small></th>
+        const source = partner.nearestWada ? `Pairs with ${partner.nearestWada} (nearest Wada colour)`
+          : partner.palettes ? "Palette partner" : "Swatchproof suggestion";
+        return `<tr><th scope="row">${chip(hex)}${chip(partner.hex)} ${escapeHtml(partner.name)}<br><small>${escapeHtml(source)}</small></th>
           <td><code>${partner.hex}</code></td><td>${ratioText(partner.ratio)}</td><td>${pass(passes(partner.ratio))}</td>
-          <td><a href="${escapeHtml(links.paint)}" aria-label="Try ${pair} in Wall paint">Wall paint</a> · <a href="${escapeHtml(links.web)}" aria-label="Try ${pair} in Website colours">Website colours</a></td></tr>`;
+          <td><a href="${escapeHtml(links.paint)}" aria-label="Try ${pair} in Wall paint on the wall and ${paintPair === "ceiling" ? "ceiling" : "feature wall"}">Wall paint</a> · <a href="${escapeHtml(links.web)}" aria-label="Try ${pair} in Website colours as background and ${role === "text" ? "text" : "accent"}">Website colours</a></td></tr>`;
       });
       if (!rows.length) return "";
       return `<h3>${escapeHtml(heading)}</h3><p>${description}</p>
@@ -476,15 +479,25 @@ function palettePage(
   };
 }
 
-function palettePartners(palettes: Combination[], focalHexes: Set<string>, wadaHexes: Map<string, Swatch>): PairingColour[] {
+function palettePartners(palettes: Combination[], focal: string, wadaHexes: Map<string, Swatch>, nearest?: Swatch): PairingColour[] {
+  const focalHexes = new Set([focal]);
+  if (nearest) focalHexes.add(upper(nearest.hex));
   const partners = new Map<string, PairingColour>();
   for (const { swatches } of palettes) {
+    const hasFocalColour = swatches.some(({ hex }) => upper(hex) === focal);
     const seen = new Set(focalHexes);
     for (const other of swatches) {
       const hex = upper(other.hex);
       if (seen.has(hex)) continue;
       seen.add(hex);
-      partners.set(hex, { hex, name: wadaHexes.get(hex)?.name ?? other.name, palettes: (partners.get(hex)?.palettes ?? 0) + 1 });
+      const previous = partners.get(hex);
+      const fromExactPalette = hasFocalColour || (previous !== undefined && !previous.nearestWada);
+      partners.set(hex, {
+        hex,
+        name: wadaHexes.get(hex)?.name ?? other.name,
+        palettes: (previous?.palettes ?? 0) + 1,
+        nearestWada: fromExactPalette ? undefined : nearest?.name,
+      });
     }
   }
   return [...partners.values()];
@@ -505,7 +518,7 @@ function colourPage(
   const title = `${name} ${hex}: codes, contrast and palettes`;
   const palettes = all.filter(({ swatches }) => swatches.some((other) => upper(other.hex) === hex));
   const wadaCount = palettes.filter(({ id }) => typeof id === "number").length;
-  const partners = palettePartners(palettes, new Set([hex]), wadaHexes);
+  const partners = palettePartners(palettes, hex, wadaHexes);
   const ranked = partners
     .map((other) => ({ other, ratio: contrast(other.hex, hex) }))
     .sort((a, b) => b.ratio - a.ratio);
@@ -584,7 +597,7 @@ function namedColourPage(
   const matchedNames = [...new Map([[hex, name], [upper(wada.hex), wada.name]])]
     .filter(([value]) => palettes.some(({ swatches }) => swatches.some((other) => upper(other.hex) === value)))
     .map(([, label]) => escapeHtml(label)).join(" or ");
-  const partners = palettePartners(palettes, targetHexes, wadaHexes);
+  const partners = palettePartners(palettes, hex, wadaHexes, wada);
   const ranked = partners
     .map((other) => ({ other, ratio: contrast(other.hex, hex) }))
     .sort((a, b) => b.ratio - a.ratio);

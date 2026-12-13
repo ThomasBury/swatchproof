@@ -78,6 +78,21 @@ test("pairing recommendations only offer accessible text at full precision", () 
   assert.ok(groups.text.some(({ hex }) => hex === above.hex));
   assert.ok(groups.text.every(({ ratio }) => ratio >= 4.5));
 });
+test("harmonies use nearby hues and accents favour contrast over repeated palette matches", () => {
+  const sample = (h: number) => toHex({ mode: "oklch", l: 0.62, c: 0.15, h });
+  const nearby = sample(355);
+  const weakAccent = sample(160);
+  const strongAccent = "#F5F0E6";
+  const groups = pairingGroups(sample(5), [
+    { name: "Distant hue", hex: weakAccent, palettes: 8 },
+    { name: "Cream", hex: strongAccent, palettes: 4 },
+    { name: "Neighbouring hue", hex: nearby, palettes: 1 },
+  ]);
+  assert.equal(groups.harmonious[0].hex, nearby);
+  assert.ok(groups.accent.some(({ hex }) => hex === strongAccent));
+  assert.ok(groups.accent[0].ratio >= 3);
+  assert.ok(groups.accent.every(({ hex }) => !groups.harmonious.some((partner) => partner.hex === hex)));
+});
 test("final serialized corrections pass for light, dark and mid-tone backgrounds", () => {
   for (const bg of ["#FF0000", "#777777", "#EEEEEE", "#000000", "#336699"]) {
     const fix = correction(bg, bg)!;
