@@ -8,7 +8,8 @@ import { decode, neutral } from "../src/design.ts";
 import collectionsData from "../src/collections-data.json" with { type: "json" };
 import namedCombinations from "../src/named-combinations.json" with { type: "json" };
 import { adsTxt, colourEditorLinks, cssColours, cssDisplayName, editorLinks, lightnessScale, pageFile, paintPilotPath, pairResults, palettePath, renderSite, robotsTxt, webPilotPath } from "../src/pages.ts";
-import { contrast } from "../src/colour.ts";
+import { contrast, suggestions } from "../src/colour.ts";
+import { contrastResults, resolveWeb } from "../src/web-preview.ts";
 import { unpackCollection, type Combination } from "../src/wada.ts";
 
 const wadaFile = fileURLToPath(new URL("../public/wada-combinations.json", import.meta.url));
@@ -19,6 +20,14 @@ const wadaSwatches = data.swatches.map(([name, hex]: [string, string]) => ({ nam
 const options = { origin: "https://example.test", cssHref: "/assets/content.css" };
 const pages = renderSite(collection, named, wadaSwatches, options);
 const byPath = new Map(pages.map((page) => [page.path, page.html]));
+const guides = [
+  "/guides/wall-and-ceiling-colours",
+  "/guides/feature-wall-door-and-floor",
+  "/guides/paint-in-different-light",
+  "/guides/light-and-dark-website-colours",
+  "/guides/button-colour-contrast",
+  "/guides/wada-text-contrast",
+];
 
 test("the development server tracks Wada data as a Vite config dependency", async () => {
   const configFile = fileURLToPath(new URL("../vite.config.mjs", import.meta.url));
@@ -38,7 +47,7 @@ test("featured Wada palettes keep their Style tags and the dev server tracks the
 });
 
 test("the site has one unique page per palette, colour and section", () => {
-  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length + 9);
+  assert.equal(pages.length, 3 + 348 + named.length + 159 + 1 + 139 + 2 + 1 + collectionsData.length + 9 + 1 + guides.length);
   assert.equal(new Set(pages.map(({ path }) => pageFile(path))).size, pages.length);
   assert.equal(pageFile("/"), "index.html");
   assert.equal(pageFile("/palettes/"), "palettes/index.html");
@@ -46,6 +55,117 @@ test("the site has one unique page per palette, colour and section", () => {
   for (const { path, html } of pages) {
     assert.match(html, new RegExp(`<link rel="canonical" href="https://example.test${path}" />`));
     assert.equal(html.match(/<h1>/g)?.length, 1, path);
+  }
+});
+
+test("structured breadcrumbs match every visible name, destination and position", () => {
+  for (const { path, html } of pages) {
+    const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    const trail = html.match(/<nav [^>]*aria-label="Breadcrumb">([\s\S]*?)<\/nav>/)?.[1];
+    assert.equal(scripts.length, path === "/" ? 0 : 1, path);
+    if (path === "/") {
+      assert.equal(trail, undefined);
+      continue;
+    }
+    assert.ok(trail, path);
+    const items = [...trail.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map(([, item], index) => {
+      const link = item.match(/^<a href="([^"]+)">(.+)<\/a>$/);
+      const name = (link?.[2] ?? item).replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+      return { "@type": "ListItem", position: index + 1, name, item: options.origin + (link?.[1] ?? path) };
+    });
+    assert.ok(items.length >= 2, path);
+    assert.equal(items.at(-1)?.item, options.origin + path);
+    assert.deepEqual(JSON.parse(scripts[0][1]), {
+      "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items,
+    }, path);
+  }
+});
+
+function guideExamples(path: string) {
+  const html = byPath.get(path);
+  assert.ok(html, path);
+  return [...html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g)].map(([, figure]) => {
+    const [, tool, query] = figure.match(/href="\/(paint|web)\/\?([^"]+)"/) ?? [];
+    assert.ok(tool === "paint" || tool === "web", path);
+    const design = decode(tool, new URLSearchParams(query.replaceAll("&amp;", "&")));
+    assert.ok(design, path);
+    return { design, figure };
+  });
+}
+
+test("six illustrated guides connect the homepage, guide index, both pairing pilots and working studio presets", () => {
+  const index = byPath.get("/guides/");
+  assert.ok(index);
+  for (const path of [...guides, paintPilotPath, webPilotPath]) assert.ok(index.includes(`href="${path}"`), path);
+  for (const [i, path] of guides.entries()) {
+    assert.ok(byPath.get("/")!.includes(`href="${path}"`), path);
+    const html = byPath.get(path)!;
+    assert.match(html, /<article\b/);
+    assert.doesNotMatch(html, /<script(?! type="application\/ld\+json")/);
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(new Set(ids).size, ids.length, path);
+    for (const [, ref] of html.matchAll(/(?:url\(#|href="#)([^")]+)/g)) assert.ok(ids.includes(ref), path + " #" + ref);
+    const examples = guideExamples(path);
+    assert.ok(examples.length >= 3, path);
+    if (i < 3) assert.match(html, /physical (paint )?sample/i);
+    for (const [, tool, query] of html.matchAll(/href="\/(paint|web)\/\?([^"]+)"/g)) {
+      assert.equal(tool, i < 3 ? "paint" : "web");
+      assert.ok(decode(tool, new URLSearchParams(query.replaceAll("&amp;", "&"))), path + query);
+    }
+    for (const { figure } of examples) assert.match(figure, /<svg\b/);
+  }
+});
+
+test("room comparisons use the studio suggestions and isolate the lighting change", () => {
+  const ceilings = guideExamples(guides[0]).map(({ design }) => design);
+  const sage = "#A9B39E";
+  const choices = suggestions(sage, "ceiling", sage);
+  for (const colour of ["#F3E5D5", ...choices.filter(({ name }) => name !== "Linen").map(({ value }) => value)])
+    assert.ok(ceilings.some(({ colours, pair, ceilingMode }) =>
+      colours.wall === sage && pair === "ceiling" && colours.ceiling === colour && ceilingMode === "manual"), colour);
+  const features = guideExamples(guides[1]).map(({ design }) => design);
+  for (const { value } of suggestions(features[0].colours.wall, "feature", features[0].colours.wall))
+    assert.ok(features.some(({ colours, pair, floor }) => pair === "feature" && colours.feature === value && floor === features[0].floor));
+  assert.ok(features.some(({ door, floor }) => door && floor));
+  const light = guideExamples(guides[2]).map(({ design }) => design);
+  assert.deepEqual(light.map(({ lighting }) => lighting), ["north", "golden", "evening"]);
+  for (const design of light) assert.deepEqual({ ...design, lighting: "north" }, light[0]);
+});
+
+test("website guides show measured failures and fixes for the exact active preview", () => {
+  const themes = guideExamples(guides[3]);
+  const buttons = guideExamples(guides[4]);
+  assert.deepEqual(themes.map(({ design }) => design.theme), ["light", "dark", "dark"]);
+  assert.deepEqual(themes[0].design.colours, themes[1].design.colours);
+  for (const group of [themes, buttons]) {
+    for (const { figure, design } of group) {
+      const results = contrastResults(resolveWeb(design));
+      for (const row of results.filter(({ label }) => group === themes
+        ? ["Page text", "Muted card text", "Input border", "Alert icon"].includes(label)
+        : ["Button label", "Button fill", "View report text"].includes(label))) {
+        assert.ok(figure.includes(row.ratio.toFixed(2) + ":1"), row.label);
+      }
+    }
+    assert.ok(contrastResults(resolveWeb(group[1].design)).some(({ aa }) => !aa));
+    assert.ok(contrastResults(resolveWeb(group.at(-1)!.design)).every(({ aa }) => aa));
+  }
+});
+
+test("the Wada study lists the best original text pair in every qualifying palette, without corrections", () => {
+  const html = byPath.get(guides[5])!;
+  const rows = [...html.matchAll(/<li[^>]*>([^<]*<a href="\/palettes\/wada-(\d+)"[\s\S]*?)<\/li>/g)];
+  const expected = collection.filter(({ swatches }) => pairResults(swatches).some(({ body }) => body));
+  assert.equal(expected.length, 135);
+  assert.equal(rows.length, expected.length);
+  const links = new Map(rows.map(([, row, id]) => [Number(id), row]));
+  for (const { id, swatches } of expected) {
+    const row = links.get(Number(id))!;
+    assert.ok(row, String(id));
+    const query = row.match(/href="\/web\/\?([^"]+)"/)![1].replaceAll("&amp;", "&");
+    const { background, text } = decode("web", new URLSearchParams(query))!.colours;
+    for (const value of [background, text]) assert.ok(swatches.some(({ hex }) => hex.toUpperCase() === value));
+    assert.equal(contrast(background, text), pairResults(swatches)[0].ratio);
+    assert.ok(row.includes(contrast(background, text).toFixed(2) + ":1"));
   }
 });
 
@@ -120,6 +240,62 @@ test("every sitemap URL is reachable via internal links starting from the homepa
     }
   }
   assert.deepEqual(visited, sitemapUrls);
+});
+
+test("each collection compares two of its members and the dark collection opens the displayed theme", () => {
+  const byId = new Map([...named, ...collection].map((combination) => [combination.id, combination]));
+  for (const entry of collectionsData) {
+    const path = "/palettes/collections/" + entry.slug;
+    const examples = guideExamples(path);
+    assert.equal(examples.length, 2, path);
+    assert.equal(new Set(entry.examples.map(({ id }) => id)).size, 2, path);
+    const dark = entry.slug === "dark-mode-interfaces";
+    for (const [i, { figure, design }] of examples.entries()) {
+      const { id } = entry.examples[i];
+      assert.ok(entry.palettes.includes(id), String(id));
+      const links = editorLinks(byId.get(id)!);
+      const tool = entry.studio === "web" ? "web" : "paint";
+      const expected = decode(tool, new URL(links[tool], options.origin).searchParams)!;
+      if (dark) expected.theme = "dark";
+      assert.deepEqual(design, expected, path);
+      if (tool === "web") {
+        const tokens = resolveWeb(design);
+        assert.ok(figure.includes(tokens.background), path);
+        for (const { label, ratio, aa } of contrastResults(tokens)) {
+          if (!figure.includes(`<dt>${label}</dt>`)) continue;
+          assert.ok(figure.includes(`<dt>${label}</dt><dd>${ratio.toFixed(2)}:1 <b class="${aa ? "pass" : "fail"}"`), path);
+        }
+      } else assert.ok(figure.includes(design.colours.feature), path);
+    }
+    if (dark) {
+      const hrefs = [...byPath.get(path)!.matchAll(/href="\/web\/\?([^"]+)">Try in dark mode</g)];
+      assert.equal(hrefs.length, entry.palettes.length);
+      for (const [, query] of hrefs)
+        assert.equal(decode("web", new URLSearchParams(query.replaceAll("&amp;", "&")))?.theme, "dark");
+    }
+  }
+});
+
+test("each palette tests its own website roles and offers a second room layout", () => {
+  for (const palette of [...collection, ...named]) {
+    const path = palettePath(palette);
+    const html = byPath.get(path)!;
+    const section = html.match(/<section aria-labelledby="samples-title">([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(section, path);
+    assert.equal(section.match(/<svg\b[^>]*role="img"/g)?.length, 2, path);
+    const { paintDesign, webDesign } = editorLinks(palette);
+    const query = section.match(/href="\/paint\/\?([^"]+)"/)![1];
+    const changed = decode("paint", new URLSearchParams(query.replaceAll("&amp;", "&")))!;
+    const colours = palette.swatches.map(({ hex }) => hex.toUpperCase());
+    if (colours.length === 4) assert.equal(changed.door, colours[3]);
+    else if (colours.length === 3 && colours[2] !== neutral.ceiling) {
+      assert.equal(changed.colours.ceiling, neutral.ceiling);
+      assert.equal(changed.ceilingMode, "manual");
+    } else assert.equal(changed.colours.wall, paintDesign.colours.feature);
+    const label = webDesign.mode === "site" ? "View report text" : "Muted card text";
+    const check = contrastResults(resolveWeb(webDesign)).find((r) => r.label === label)!;
+    assert.ok(section.includes(`${check.ratio.toFixed(2)}:1 and ${check.aa ? "passes" : "fails"}`), path);
+  }
 });
 
 test("every palette in a website collection opens Website colours with an accent", () => {
@@ -209,16 +385,20 @@ test("pages escape palette names and notes", () => {
 });
 
 test("advertising and analytics appear only when configured", () => {
-  for (const html of byPath.values()) assert.doesNotMatch(html, /adsbygoogle|cloudflareinsights/);
+  for (const html of byPath.values()) assert.doesNotMatch(html, /google-adsense-account|adsbygoogle|cloudflareinsights/);
   assert.doesNotMatch(byPath.get("/privacy")!, /AdSense/);
   const client = "ca-pub-1234567890123456";
   const enabled = new Map(renderSite(collection, named, wadaSwatches, { ...options, adsenseClient: client, beaconToken: "0".repeat(32) })
     .map((page) => [page.path, page.html]));
+  assert.ok(enabled.get("/")!.includes(`<meta name="google-adsense-account" content="${client}"`));
   assert.match(enabled.get("/palettes/wada-1")!, /adsbygoogle\.js\?client=ca-pub-1234567890123456/);
-  assert.match(enabled.get("/colours/")!, /adsbygoogle/);
-  for (const path of ["/", "/about", "/privacy"]) assert.doesNotMatch(enabled.get(path)!, /adsbygoogle/, path);
+  const adFree = new Set(["/", "/about", "/privacy", "/guides/", "/palettes/", "/palettes/collections/", "/colours/", "/css-colours/"]);
+  for (const [path, html] of enabled) {
+    assert.equal(html.match(/adsbygoogle\.js/g)?.length ?? 0, adFree.has(path) ? 0 : 1, path);
+    assert.equal(html.match(/cloudflareinsights/g)?.length, 1, path);
+    assert.equal(html.includes("google-adsense-account"), path === "/", path);
+  }
   assert.match(enabled.get("/privacy")!, /Google AdSense[\s\S]*Cloudflare Web Analytics|Cloudflare Web Analytics[\s\S]*Google AdSense/);
-  for (const html of enabled.values()) assert.match(html, /cloudflareinsights/);
   assert.equal(adsTxt(client), "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n");
   assert.match(robotsTxt("https://example.test"), /^Sitemap: https:\/\/example\.test\/sitemap\.xml$/m);
 });

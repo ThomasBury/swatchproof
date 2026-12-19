@@ -1,8 +1,14 @@
 import { colorsNamed, formatHex, hsl, oklab, oklch, rgb } from "culori";
 import { contrast, neutralText, pairingGroups, passes, toHex, type PairingColour } from "./colour.ts";
 import { getColorDisplayName } from "./colour-name.ts";
-import { example, shareParams, type Pair } from "./design.ts";
+import { example, neutral, shareParams, type Pair } from "./design.ts";
+import {
+  buildGuides, buttonPath, ceilingPath, creamSite, featurePath, guidesPath, lightingPath, paintExample,
+  paintPilotPath, sageRoom, themePath, wadaPath, webExample, webPilotPath, type Guide,
+} from "./guides.ts";
 import { imagePath, imageSizes, type ImageSpec } from "./images.ts";
+import { roomSample, webSample } from "./specimens.ts";
+import { contrastResults, resolveWeb } from "./web-preview.ts";
 import collectionsData from "./collections-data.json" with { type: "json" };
 import { assignWeb, combinationName, paletteCeiling, type Combination, type Swatch } from "./wada.ts";
 
@@ -13,6 +19,8 @@ export interface Collection {
   description: string;
   intro: string;
   studio: "paint" | "web";
+  theme?: "dark";
+  examples: { id: Combination["id"]; note: string }[];
   palettes: Combination["id"][];
 }
 const collections = collectionsData as Collection[];
@@ -40,8 +48,7 @@ export const pageFile = (path: string) =>
 
 export const palettePath = ({ id, slug: custom }: Combination) =>
   typeof id === "number" ? `/palettes/wada-${id}` : `/palettes/${custom ?? slug(id)}`;
-export const paintPilotPath = "/wall-paint/sage-green-and-warm-cream-living-room";
-export const webPilotPath = "/website-colours/high-contrast-cream-and-plum-palette";
+export { paintPilotPath, webPilotPath };
 const colourPath = (name: string) => `/colours/${slug(name)}`;
 const collectionsPath = "/palettes/collections/";
 const collectionPath = ({ slug: name }: Collection) => collectionsPath + name;
@@ -172,6 +179,16 @@ export function pairResults(swatches: Swatch[]) {
   return pairs.sort((x, y) => y.ratio - x.ratio);
 }
 
+/** Only numbered Wada palettes with validated six-digit swatches go into this export. */
+export function wadaContrastCsv(collection: Combination[]) {
+  const rows = collection.flatMap(({ id, swatches }) => {
+    if (!Number.isInteger(id)) throw new Error("Expected a numbered Wada palette");
+    return pairResults(swatches).map(({ a, b, ratio, body, aaa, large }) =>
+      [id, upper(a.hex), upper(b.hex), ratio, body, aaa, large].join(","));
+  });
+  return ["wada_id,colour_a,colour_b,ratio,aa_text,aaa_text,aa_large_text", ...rows, ""].join("\r\n");
+}
+
 export function editorLinks(combination: Combination) {
   const { swatches } = combination;
   const paint = example("paint");
@@ -187,7 +204,7 @@ export function editorLinks(combination: Combination) {
   return {
     paint: "/paint/?" + shareParams("paint", paint),
     web: "/web/?" + shareParams("web", web),
-    assignments,
+    assignments, paintDesign: paint, webDesign: web,
   };
 }
 
@@ -237,6 +254,7 @@ const pairingRoles = {
 function recommendations(name: string, hex: string, partners: PairingColour[]) {
   const groups = pairingGroups(hex, partners);
   return `<section aria-labelledby="recommendations-title"><h2 id="recommendations-title">Pairing recommendations</h2>
+    <p>For a room, compare <a href="${ceilingPath}">ceiling tints</a> and <a href="${featurePath}">feature walls</a>. For a website, the AA result here tests body text on ${escapeHtml(name)}. <a href="${buttonPath}">Buttons have separate checks</a>.</p>
     ${(Object.keys(pairingRoles) as (keyof typeof pairingRoles)[]).map((role) => {
       const [heading, description] = pairingRoles[role];
       const rows = groups[role].map((partner) => {
@@ -246,12 +264,12 @@ function recommendations(name: string, hex: string, partners: PairingColour[]) {
         const source = partner.nearestWada ? `Pairs with ${partner.nearestWada} (nearest Wada colour)`
           : partner.palettes ? "Palette partner" : "Swatchproof suggestion";
         return `<tr><th scope="row">${chip(hex)}${chip(partner.hex)} ${escapeHtml(partner.name)}<br><small>${escapeHtml(source)}</small></th>
-          <td><code>${partner.hex}</code></td><td>${ratioText(partner.ratio)}</td><td>${pass(passes(partner.ratio))}</td>
-          <td><a href="${escapeHtml(links.paint)}" aria-label="Try ${pair} in Wall paint on the wall and ${paintPair === "ceiling" ? "ceiling" : "feature wall"}">Wall paint</a> · <a href="${escapeHtml(links.web)}" aria-label="Try ${pair} in Website colours as background and ${role === "text" ? "text" : "accent"}">Website colours</a></td></tr>`;
+          <td><code>${partner.hex}</code></td><td>${ratioText(partner.ratio)}</td><td data-label="Body AA">${pass(passes(partner.ratio))}</td>
+          <td class="pair-actions"><a href="${escapeHtml(links.paint)}" aria-label="Try ${pair} in Wall paint on the wall and ${paintPair === "ceiling" ? "ceiling" : "feature wall"}">Wall paint</a> · <a href="${escapeHtml(links.web)}" aria-label="Try ${pair} in Website colours as background and ${role === "text" ? "text" : "accent"}">Website colours</a></td></tr>`;
       });
       if (!rows.length) return "";
       return `<h3>${escapeHtml(heading)}</h3><p>${description}</p>
-        <div class="scroll"><table aria-label="${escapeHtml(heading)}">
+        <div class="scroll pairs"><table aria-label="${escapeHtml(heading)}">
           <thead><tr><th scope="col">Partner</th><th scope="col">HEX</th><th scope="col">WCAG contrast</th><th scope="col">Body text AA</th><th scope="col">Preview</th></tr></thead>
           <tbody>${rows.join("")}</tbody></table></div>`;
     }).join("")}</section>`;
@@ -287,9 +305,9 @@ function shell(options: SiteOptions, page: {
       "@type": "ListItem", position: index + 1, name, item: options.origin + path,
     })),
   }).replaceAll("<", "\\u003c");
-  const nav = [["/palettes/", "Palettes"], ["/colours/", "Colours"], ["/paint/", "Wall paint"], ["/web/", "Website colours"]]
-    .map(([href, label]) =>
-      `<a href="${href}"${page.path.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  const nav = [["/paint/", "Wall paint", "Paint"], ["/web/", "Website colours", "Web"], ["/palettes/", "Palettes"], ["/colours/", "Colours"], [guidesPath, "Guides"]]
+    .map(([href, label, short]) =>
+      `<a href="${href}"${page.path === href ? ' aria-current="page"' : page.path.startsWith(href) ? ' aria-current="location"' : ""}>${short ? `<span>${label}</span><span class="short">${short}</span>` : label}</a>`).join("");
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -305,6 +323,7 @@ function shell(options: SiteOptions, page: {
     <meta property="og:image" content="${escapeHtml(options.origin + image)}" />
     ${page.share ? `<meta property="og:image:width" content="${imageSizes.og[0]}" /><meta property="og:image:height" content="${imageSizes.og[1]}" />` : ""}
     <meta name="twitter:card" content="summary_large_image" />
+    ${page.path === "/" && options.adsenseClient ? `<meta name="google-adsense-account" content="${escapeHtml(options.adsenseClient)}" />` : ""}
     ${options.pinterestVerify ? `<meta name="p:domain_verify" content="${escapeHtml(options.pinterestVerify)}" />` : ""}
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="${escapeHtml(options.cssHref)}" />
@@ -328,25 +347,50 @@ function shell(options: SiteOptions, page: {
       ${page.body}
     </main>
     <footer class="wrap site-footer">
-      <p>Wada palettes and colour names from <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">dictionary-of-colour-combinations</a> (<a href="/wada-license.txt">MIT</a>). On-screen colours vary by display, so check a physical sample before you buy paint.</p>
-      <p><a href="/css-colours/">CSS colour names</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/licences.txt">Licences</a></p>
+      <nav aria-label="More from Swatchproof"><a href="/palettes/collections/">Collections</a><a href="/css-colours/">CSS colours</a><a href="/about">About &amp; contact</a><a href="/privacy">Privacy</a><a href="/licences.txt">Licences</a></nav>
+      <p>Wada swatches from the <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">digital colour dictionary</a> (<a href="/wada-license.txt">MIT</a>). Check a physical sample before you buy paint.</p>
     </footer>
   </body>
 </html>
 `;
 }
 
-function card(combination: Combination, after = "") {
+function card(combination: Combination, after = "", best?: ReturnType<typeof pairResults>[number]) {
   const names = combination.swatches.map(nameOf);
-  return `<li><a class="card" href="${palettePath(combination)}">
+  const grade = best?.aaa ? "AAA" : best?.body ? "AA" : "Below AA";
+  return `<li${best ? ` data-grade="${grade}"` : ""}><a class="card" href="${palettePath(combination)}">
     <span class="band" aria-hidden="true">${combination.swatches.map(({ hex }) => chip(hex)).join("")}</span>
     <b>${escapeHtml(combinationName(combination))}</b>
     <small>${escapeHtml(names.join(" · "))}</small>
+    ${best ? `<small class="strongest">${chip(best.a.hex)}${chip(best.b.hex)} ${ratioText(best.ratio)} · ${grade}</small>` : ""}
   </a>${after}</li>`;
 }
 
 const cards = (combinations: Combination[]) =>
   `<ul class="cards">${combinations.map((combination) => card(combination)).join("")}</ul>`;
+
+function paletteLibrary(named: Combination[], wada: Combination[]) {
+  const best = new Map([...named, ...wada].map((palette) => [palette, pairResults(palette.swatches)[0]]));
+  const pairs = [...best.values()];
+  const group = (id: string, title: string, palettes: Combination[]) => `
+    <section aria-labelledby="${id}">
+      <div class="section-head"><h2 id="${id}">${title}</h2><a href="#contrast-filter">Filter</a></div>
+      <ul class="cards">${palettes.map((palette) => card(palette, "", best.get(palette))).join("")}</ul>
+    </section>`;
+  return `<div class="palette-library">
+    <fieldset id="contrast-filter">
+      <legend>Original colours for body text</legend>
+      <div>
+        <label><input type="radio" name="contrast" value="all" checked> All · ${pairs.length}</label>
+        <label><input type="radio" name="contrast" value="aa"> AA · ${pairs.filter(({ body }) => body).length}</label>
+        <label><input type="radio" name="contrast" value="aaa"> AAA · ${pairs.filter(({ aaa }) => aaa).length}</label>
+      </div>
+    </fieldset>
+    <p class="note">Each card shows the strongest pair before any adjustment. AA requires at least 4.5:1 and AAA requires 7:1. <a href="${wadaPath}">See the Wada results and download the data</a>.</p>
+    ${group("curated", "Curated palettes", named)}
+    ${[2, 3, 4].map((size) => group("wada-" + size, `Sanzo Wada · ${size} colours`, wada.filter((p) => p.swatches.length === size))).join("")}
+  </div>`;
+}
 
 function swatchLink(swatch: Swatch, wadaHexes: Map<string, Swatch>, cssHexes: Map<string, CssColour>, label = nameOf(swatch)) {
   const text = escapeHtml(label);
@@ -365,8 +409,8 @@ function codesTable(swatches: Swatch[], wadaHexes: Map<string, Swatch>, cssHexes
       const label = swatchLink(swatch, wadaHexes, cssHexes);
       const text = neutralText(swatch.hex);
       return `<tr><th scope="row">${chip(swatch.hex)} ${label}${swatch.code ? ` <small>${escapeHtml(swatch.code)}</small>` : ""}</th>
-        <td><code>${upper(swatch.hex)}</code></td><td><code>${rgbText(swatch.hex)}</code></td><td><code>${oklchText(swatch.hex)}</code></td>
-        <td>${text === "#000000" ? "Black" : "White"} (${ratioText(contrast(text, swatch.hex))})</td></tr>`;
+        <td data-label="HEX"><code>${upper(swatch.hex)}</code></td><td data-label="RGB"><code>${rgbText(swatch.hex)}</code></td><td data-label="OKLCH"><code>${oklchText(swatch.hex)}</code></td>
+        <td data-label="Text on it">${text === "#000000" ? "Black" : "White"} (${ratioText(contrast(text, swatch.hex))})</td></tr>`;
     }).join("")}</tbody>
   </table></div>`;
 }
@@ -376,7 +420,7 @@ function contrastSection(swatches: Swatch[]) {
   const passing = pairs.filter(({ body }) => body).length;
   const [best] = pairs;
   const summary = passing
-    ? `${passing} of ${pairs.length} colour ${pairs.length === 1 ? "pair passes" : "pairs pass"} WCAG AA for body text. The strongest is ${escapeHtml(nameOf(best.a))} with ${escapeHtml(nameOf(best.b))} at ${ratioText(best.ratio)}.`
+    ? `${passing === 1 ? "One pair passes" : `${passing} pairs pass`} WCAG AA for body text. ${escapeHtml(nameOf(best.a))} with ${escapeHtml(nameOf(best.b))} gives the highest contrast at ${ratioText(best.ratio)}.`
     : `No pair reaches the 4.5:1 that WCAG AA needs for body text. The strongest is ${escapeHtml(nameOf(best.a))} with ${escapeHtml(nameOf(best.b))} at ${ratioText(best.ratio)}${best.large ? ", which is enough for large headings, borders and icons" : ""}. Use black or white for paragraphs.`;
   return `<section aria-labelledby="contrast-title">
     <h2 id="contrast-title">Contrast between the colours</h2>
@@ -384,13 +428,49 @@ function contrastSection(swatches: Swatch[]) {
     <div class="scroll"><table>
       <thead><tr><th scope="col">Pair</th><th scope="col">Ratio</th><th scope="col">Body text AA (4.5:1)</th><th scope="col">Body text AAA (7:1)</th><th scope="col">Large text and icons (3:1)</th></tr></thead>
       <tbody>${pairs.map(({ a, b, ratio, body, aaa, large }) =>
-        `<tr><th scope="row">${chip(a.hex)}${chip(b.hex)} ${escapeHtml(nameOf(a))} / ${escapeHtml(nameOf(b))}</th><td>${ratioText(ratio)}</td><td>${pass(body)}</td><td>${pass(aaa)}</td><td>${pass(large)}</td></tr>`).join("")}</tbody>
+        `<tr><th scope="row">${chip(a.hex)}${chip(b.hex)} ${escapeHtml(nameOf(a))} / ${escapeHtml(nameOf(b))}</th><td data-label="Ratio">${ratioText(ratio)}</td><td data-label="Body text AA (4.5:1)">${pass(body)}</td><td data-label="Body text AAA (7:1)">${pass(aaa)}</td><td data-label="Large text and icons (3:1)">${pass(large)}</td></tr>`).join("")}</tbody>
     </table></div>
     <p class="note">Results use the unrounded WCAG 2.2 ratio, so a pair shown as 4.50:1 can still fail. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">W3C contrast guidance</a></p>
   </section>`;
 }
 
 const roleLabels = { background: "Background", text: "Text", accent: "Button", onAccent: "Button text" } as const;
+
+function paletteSamples({ swatches }: Combination, links: ReturnType<typeof editorLinks>) {
+  const { paintDesign: paint, webDesign: web } = links;
+  const [wall, feature, ceiling, fourth] = swatches.map((s) => escapeHtml(nameOf(s)));
+  const alternate = { ...paint, colours: { ...paint.colours } };
+  let action: string;
+  if (fourth) {
+    alternate.door = upper(swatches[3].hex);
+    action = `Add ${fourth} to the door`;
+  } else if (ceiling && paint.colours.ceiling !== neutral.ceiling) {
+    alternate.colours.ceiling = neutral.ceiling;
+    alternate.ceilingMode = "manual";
+    action = "Compare with an ivory ceiling";
+  } else {
+    alternate.colours.wall = paint.colours.feature;
+    alternate.colours.feature = paint.colours.wall;
+    action = "Swap the main and feature walls";
+  }
+  const results = contrastResults(resolveWeb(web));
+  const text = results.find(({ label }) => label === "Page text")!;
+  const check = results.find(({ label }) => label === (web.mode === "site" ? "View report text" : "Muted card text"))!;
+  const other = web.mode === "site" ? "the accent used as link text" : "the muted card caption";
+  return `<section aria-labelledby="samples-title">
+    <h2 id="samples-title">On a wall and on a screen</h2>
+    <div class="applications">
+      <div>${roomSample(paint, "palette")}
+        <p>${wall} covers the side walls, ${feature} the back wall. The ceiling uses ${ceiling ?? `ivory (${neutral.ceiling})`}.</p>
+        <a class="try" href="/paint/?${escapeHtml(shareParams("paint", alternate).toString())}">${action}</a>
+      </div>
+      <div>${webSample(web)}
+        <p>With the <a href="#web-title">website colours below</a>, page text reaches ${ratioText(text.ratio)}. On the card, ${other} reaches ${ratioText(check.ratio)} and ${check.aa ? "passes" : "fails"} AA for body text.</p>
+        <a class="try" href="${web.mode === "site" ? buttonPath : themePath}">${web.mode === "site" ? "Check button and link contrast" : "Check the card in a dark theme"}</a>
+      </div>
+    </div>
+  </section>`;
+}
 
 function webSection(combination: Combination, links: ReturnType<typeof editorLinks>) {
   const { assignments } = links;
@@ -406,7 +486,7 @@ function webSection(combination: Combination, links: ReturnType<typeof editorLin
     `  --${role === "onAccent" ? "on-accent" : role}: ${upper(hex)};`).join("\n");
   return `<section aria-labelledby="web-title">
     <h2 id="web-title">Use it on a website</h2>
-    <p>Swatchproof puts the lightest workable colour behind the text and changes as few colours as possible to reach 4.5:1. ${combination.swatches.length === 2 ? "With two colours, buttons use the studio defaults." : ""}</p>
+    <p>Swatchproof chooses the lightest background among assignments that need the fewest text corrections to reach 4.5:1. ${combination.swatches.length === 2 ? "With two colours, buttons use the studio defaults." : "Check the button and link against the card separately."}</p>
     <table class="roles"><tbody>${rows}</tbody></table>
     <pre><code>:root {\n${css}\n}</code></pre>
     <p><a class="button" href="${escapeHtml(links.web)}">Preview on a dashboard</a></p>
@@ -445,8 +525,10 @@ function palettePage(
     : `HEX, RGB and OKLCH codes for the ${combination.id} palette (${list(names)}), with WCAG contrast for every pair and a ready-made website theme.`;
   const links = editorLinks(combination);
   const lead = wada
-    ? `Combination ${combination.id} in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite> uses ${combination.swatches.length} colours: ${escapeHtml(list(names))}.`
-    : `${escapeHtml(combination.note ?? "")} The palette uses ${escapeHtml(list(names))}.`;
+    ? `From Sanzo Wada’s <cite>A Dictionary of Color Combinations</cite>. ${pairResults(combination.swatches)[0].body
+      ? "This palette contains a pair you can use for body text without changing either colour."
+      : "None of these original pairs reaches 4.5:1 for body text. Compare the adjusted website colours below."}`
+    : escapeHtml(combination.note ?? "");
   const nearby = related(combination, all);
   const previous = group[index - 1];
   const next = group[index + 1];
@@ -462,8 +544,10 @@ function palettePage(
     <p class="actions"><a class="button" href="${escapeHtml(links.web)}">Preview on a website</a> <a class="button outline" href="${escapeHtml(links.paint)}">Try on walls</a> ${pinLink(options, path, description)}</p>
     ${pilotGuide}
     ${memberOf.length ? `<p class="note">In ${memberOf.length === 1 ? "the collection" : "the collections"} ${collectionLinks(memberOf)}</p>` : ""}
+    ${paletteSamples(combination, links)}
     <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>${codesTable(combination.swatches, wadaHexes, cssHexes)}</section>
     ${contrastSection(combination.swatches)}
+    ${wada ? `<p><a href="${wadaPath}">Find original Wada pairs that meet WCAG AA for text</a></p>` : ""}
     ${webSection(combination, links)}
     ${nearby.length ? `<section aria-labelledby="related-title"><h2 id="related-title">Palettes that share these colours</h2>${cards(nearby)}</section>` : ""}
     ${previous || next ? `<nav class="pager" aria-label="More palettes">${previous ? `<a href="${palettePath(previous)}" rel="prev">← ${escapeHtml(combinationName(previous))}</a>` : "<span></span>"}${next ? `<a href="${palettePath(next)}" rel="next">${escapeHtml(combinationName(next))} →</a>` : ""}</nav>` : ""}`;
@@ -503,6 +587,35 @@ function palettePartners(palettes: Combination[], focal: string, wadaHexes: Map<
   return [...partners.values()];
 }
 
+function colourReference(name: string, hex: string, options: SiteOptions, path: string, description: string, keywords = "") {
+  const links = colourEditorLinks(hex);
+  const { background, text } = textPairing(hex);
+  const ratio = contrast(text, background);
+  const white = contrast("#FFFFFF", hex);
+  const black = contrast("#000000", hex);
+  return `<div class="reference">
+    <div class="swatch-proof">
+      <div style="background:${hex};color:${neutralText(hex)}"><code>${hex}</code></div>
+      <div style="background:${background};color:${text}">
+        <b>${escapeHtml(name)} as ${text === hex ? "text" : "a background"}</b>
+        <span><code>${text}</code> on <code>${background}</code> · ${ratioText(ratio)}</span>
+      </div>
+    </div>
+    <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
+      <table class="roles"><tbody>
+        ${keywords ? `<tr><th scope="row">CSS keyword</th><td>${keywords}</td></tr>` : ""}
+        <tr><th scope="row">HEX</th><td><code>${hex}</code></td></tr>
+        <tr><th scope="row">RGB</th><td><code>${rgbText(hex)}</code></td></tr>
+        <tr><th scope="row">HSL</th><td><code>${hslText(hex)}</code></td></tr>
+        <tr><th scope="row">OKLCH</th><td><code>${oklchText(hex)}</code></td></tr>
+        <tr><th scope="row">White text</th><td>${ratioText(white)} · body text AA ${pass(passes(white))}</td></tr>
+        <tr><th scope="row">Black text</th><td>${ratioText(black)} · body text AA ${pass(passes(black))}</td></tr>
+      </tbody></table>
+    </section>
+  </div>
+  <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a> ${pinLink(options, path, description)}</p>`;
+}
+
 function colourPage(
   swatch: Swatch,
   wadaSwatches: Swatch[],
@@ -524,34 +637,18 @@ function colourPage(
     .sort((a, b) => b.ratio - a.ratio);
   const similar = nearest(hex, wadaSwatches.filter((other) => other !== swatch)).slice(0, 6);
   const [closestCss] = nearest(hex, css);
-  const links = colourEditorLinks(hex);
-  const white = contrast("#FFFFFF", hex);
-  const black = contrast("#000000", hex);
-  const textAdvice = white >= black
-    ? `White text reaches ${ratioText(white)} on ${escapeHtml(name)}, so use white${white >= 4.5 ? "" : " only for large headings and icons"}.`
-    : `Black text reaches ${ratioText(black)} on ${escapeHtml(name)}, so use black${black >= 4.5 ? "" : " only for large headings and icons"}.`;
   const description = `${name} (${hex}) from Sanzo Wada's colour dictionary: RGB and OKLCH codes, text contrast and the ${palettes.length} ${palettes.length === 1 ? "palette" : "palettes"} that use it.`;
   const body = `
     <div class="intro"><h1>${escapeHtml(name)} <span class="hex">${hex}</span></h1>
-      <p>${escapeHtml(name)} appears in ${wadaCount} of the 348 combinations in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite>${palettes.length > wadaCount ? ` and ${palettes.length - wadaCount} curated Swatchproof ${palettes.length - wadaCount === 1 ? "palette" : "palettes"}` : ""}. ${textAdvice}</p></div>
-    <div class="hero single" aria-hidden="true"><span style="background:${hex};color:${neutralText(hex)}"><b>${escapeHtml(name)}</b>${hex}</span></div>
-    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a> ${pinLink(options, path, description)}</p>
-    <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
-      <table class="roles"><tbody>
-        <tr><th scope="row">HEX</th><td><code>${hex}</code></td></tr>
-        <tr><th scope="row">RGB</th><td><code>${rgbText(hex)}</code></td></tr>
-        <tr><th scope="row">OKLCH</th><td><code>${oklchText(hex)}</code></td></tr>
-        <tr><th scope="row">White text</th><td>${ratioText(white)} · body text AA ${pass(white >= 4.5)}</td></tr>
-        <tr><th scope="row">Black text</th><td>${ratioText(black)} · body text AA ${pass(black >= 4.5)}</td></tr>
-      </tbody></table>
-    </section>
+      <p>${escapeHtml(name)} appears in ${wadaCount} of the 348 combinations in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite>${palettes.length > wadaCount ? ` and ${palettes.length - wadaCount} curated Swatchproof ${palettes.length - wadaCount === 1 ? "palette" : "palettes"}` : ""}.</p></div>
+    ${colourReference(name, hex, options, path, description)}
     ${recommendations(name, hex, partners)}
     <section aria-labelledby="partners-title"><h2 id="partners-title">Colours paired with ${escapeHtml(name)}, by contrast</h2>
       <p>Every colour that shares a Wada combination or curated palette with ${escapeHtml(name)}, ranked by contrast. Pairs at 4.5:1 or more work for body text.</p>
-      <div class="scroll"><table>
+      <div class="scroll pairs"><table>
         <thead><tr><th scope="col">Colour</th><th scope="col">HEX</th><th scope="col">Ratio</th><th scope="col">Body text AA</th></tr></thead>
         <tbody>${ranked.map(({ other, ratio }) =>
-          `<tr><th scope="row">${chip(other.hex)} ${swatchLink(other, wadaHexes, cssHexes, other.name)}</th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td>${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
+          `<tr><th scope="row">${chip(other.hex)} ${swatchLink(other, wadaHexes, cssHexes, other.name)}</th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td data-label="Body AA">${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
       </table></div>
     </section>
     <section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${escapeHtml(name)}</h2>${cards(palettes)}</section>
@@ -602,9 +699,6 @@ function namedColourPage(
     .map((other) => ({ other, ratio: contrast(other.hex, hex) }))
     .sort((a, b) => b.ratio - a.ratio);
   const scale = lightnessScale(hex);
-  const pairing = textPairing(hex);
-  const pairingRatio = contrast(pairing.text, pairing.background);
-  const links = colourEditorLinks(hex);
   const similar = cssColour
     ? nearest(hex, css.filter((other) => other !== colour)).slice(0, 6).map(({ item }) => ({ ...item, path: cssPath(item.keyword) }))
     : nearest(hex, wadaSwatches).slice(0, 6).map(({ item }) => ({ ...item, path: colourPath(item.name) }));
@@ -617,26 +711,14 @@ function namedColourPage(
   const body = `
     <div class="intro"><h1>${escapeHtml(name)} <span class="hex">${hex}</span></h1>
       <p>${intro} ${better[0]} text reaches ${ratioText(better[1])} on it${better[1] >= 4.5 ? ", enough for body text" : ", so keep text on it large"}.</p></div>
-    <div class="hero single" aria-hidden="true"><span style="background:${hex};color:${neutralText(hex)}"><b>${escapeHtml(name)}</b>${hex}</span></div>
-    <p class="actions"><a class="button" href="${escapeHtml(links.paint)}">Try on walls</a> <a class="button outline" href="${escapeHtml(links.web)}">Preview on a website</a> ${pinLink(options, path, description)}</p>
-    <section aria-labelledby="codes-title"><h2 id="codes-title">Colour codes</h2>
-      <table class="roles"><tbody>
-        ${cssColour ? `<tr><th scope="row">CSS keyword</th><td>${keywords}</td></tr>` : ""}
-        <tr><th scope="row">HEX</th><td><code>${hex}</code></td></tr>
-        <tr><th scope="row">RGB</th><td><code>${rgbText(hex)}</code></td></tr>
-        <tr><th scope="row">HSL</th><td><code>${hslText(hex)}</code></td></tr>
-        <tr><th scope="row">OKLCH</th><td><code>${oklchText(hex)}</code></td></tr>
-        <tr><th scope="row">White text</th><td>${ratioText(white)} · body text AA ${pass(white >= 4.5)}</td></tr>
-        <tr><th scope="row">Black text</th><td>${ratioText(black)} · body text AA ${pass(black >= 4.5)}</td></tr>
-      </tbody></table>
-    </section>
+    ${colourReference(name, hex, options, path, description, keywords)}
     ${recommendations(name, hex, partners)}
     <section aria-labelledby="partners-title"><h2 id="partners-title">Colours that go with ${escapeHtml(name)}</h2>
       <p>The closest colour in Sanzo Wada's <cite>A Dictionary of Color Combinations</cite> is <a href="${colourPath(wada.name)}">${escapeHtml(wada.name)}</a> (${upper(wada.hex)}), ${closeness(distance)}. These are the other colours from palettes that contain ${matchedNames}, ranked by their contrast with ${escapeHtml(name)} itself.</p>
-      <div class="scroll"><table>
+      <div class="scroll pairs"><table>
         <thead><tr><th scope="col">Colour</th><th scope="col">HEX</th><th scope="col">Contrast with ${escapeHtml(name)}</th><th scope="col">Body text AA</th></tr></thead>
         <tbody>${ranked.map(({ other, ratio }) =>
-          `<tr><th scope="row">${chip(hex)}${chip(other.hex)} ${swatchLink(other, wadaHexes, cssHexes, other.name)}</th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td>${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
+          `<tr><th scope="row">${chip(hex)}${chip(other.hex)} ${swatchLink(other, wadaHexes, cssHexes, other.name)}</th><td><code>${upper(other.hex)}</code></td><td>${ratioText(ratio)}</td><td data-label="Body AA">${pass(ratio >= 4.5)}</td></tr>`).join("")}</tbody>
       </table></div>
     </section>
     ${palettes.length ? `<section aria-labelledby="palettes-title"><h2 id="palettes-title">Palettes with ${matchedNames}</h2>${cards(cssColour ? palettes.slice(0, 12) : palettes)}</section>` : ""}
@@ -645,9 +727,6 @@ function namedColourPage(
       <ul class="swatches">${scale.map(({ step, hex: value }) =>
         `<li><span>${chip(value, " large")}<b>${step}</b><small>${value}</small></span></li>`).join("")}</ul>
       <pre><code>:root {\n${scale.map(({ step, hex: value }) => `  --${keyword}-${step}: ${value};`).join("\n")}\n}</code></pre>
-    </section>
-    <section aria-labelledby="text-title"><h2 id="text-title">Text that keeps ${escapeHtml(name)} on screen</h2>
-      <p>${chip(pairing.background)}${chip(pairing.text)} Text <code>${pairing.text}</code> on <code>${pairing.background}</code> reaches ${ratioText(pairingRatio)}, which ${pairingRatio >= 4.5 ? "passes" : "fails"} WCAG AA for body text. <a href="${escapeHtml(links.web)}">Check it on a dashboard</a></p>
     </section>
     <section aria-labelledby="similar-title"><h2 id="similar-title">Similar ${cssColour ? "CSS" : "Wada"} colours</h2>
       <ul class="swatches">${similar.map((item) =>
@@ -669,18 +748,62 @@ function namedColourPage(
 
 const studioNames = { paint: "Wall paint", web: "Website colours" } as const;
 
+function guideLinks(guides: Guide[], showDescription = false) {
+  return `<div class="guide-lists">${(["paint", "web"] as const).map((tool) => `
+    <ul aria-label="${studioNames[tool]} guides">${guides.filter((guide) => guide.tool === tool).map((guide) => `
+      <li><a href="${guide.path}">
+        <span class="guide-print" aria-hidden="true">${guide.colours.map((hex) => chip(hex)).join("")}</span>
+        <span>${escapeHtml(guide.title)}${showDescription ? `<small>${escapeHtml(guide.description)}</small>` : ""}</span>
+      </a></li>`).join("")}</ul>`).join("")}</div>`;
+}
+
+const pilots = `<p class="pilot-links">Open the <a href="${paintPilotPath}">sage and cream living room</a>
+  or the <a href="${webPilotPath}">cream and plum website</a> in the studio.</p>`;
+
+function studios() {
+  const paint = sageRoom();
+  const web = creamSite();
+  return `<ul class="tools">
+    <li><a href="/paint/">
+      ${roomSample(paint, "home")}
+      <b>Wall paint</b><span>Move a colour from wall to ceiling, change the light or tint a photo of your own room. Print a list of the colours you chose.</span>
+    </a><a class="try" href="/paint/?${escapeHtml(shareParams("paint", paint).toString())}">Try this sage and cream room</a></li>
+    <li><a href="/web/">
+      ${webSample(web)}
+      <b>Website colours</b><span>Check text, buttons and borders in light and dark mode. Export the colours as CSS, Tailwind or Figma variables.</span>
+    </a><a class="try" href="/web/?${escapeHtml(shareParams("web", web).toString())}">Try this plum and teal dashboard</a></li>
+  </ul>`;
+}
+
 function collectionPage(collection: Collection, members: Combination[], options: SiteOptions): Page {
   const path = collectionPath(collection);
-  const { title, description, intro, studio } = collection;
+  const { title, description, intro, studio, theme } = collection;
+  const examples = collection.examples.map(({ id, note }, i) => {
+    const palette = members.find((member) => member.id === id);
+    if (!palette) return "";
+    const { paintDesign, webDesign } = editorLinks(palette);
+    const name = escapeHtml(combinationName(palette));
+    if (studio === "paint") return paintExample("room-" + i, paintDesign, name, escapeHtml(note));
+    if (theme) webDesign.theme = theme;
+    return webExample(webDesign, name, escapeHtml(note), theme
+      ? ["Page text", "Muted card text", "Input border", "Button fill"]
+      : ["Page text", "Muted card text", "Button label", "Button fill", "View report text"]);
+  }).join("");
   const items = members.map((combination) => {
     const links = editorLinks(combination);
     const paint = `<a href="${escapeHtml(links.paint)}">Try on walls</a>`;
     const web = `<a href="${escapeHtml(links.web)}">Preview on a website</a>`;
-    return card(combination, `<p class="card-actions">${studio === "paint" ? `${paint} · ${web}` : `${web} · ${paint}`}</p>`);
+    const dark = theme ? `<a href="/web/?${escapeHtml(shareParams("web", { ...links.webDesign, theme }).toString())}">Try in dark mode</a> · ` : "";
+    return card(combination, `<p class="card-actions">${studio === "paint" ? `${paint} · ${web}` : `${dark}${web} · ${paint}`}</p>`);
   }).join("");
   const body = `
     <div class="intro"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p></div>
-    <p class="note">${members.length} palettes, best previewed in <a href="/${studio}/">${studioNames[studio]}</a>. Open a palette for its codes and contrast checks, or send it straight to a studio.</p>
+    <div class="comparison two">${examples}</div>
+    <p class="note">${studio === "paint"
+      ? `Screen colours are approximate. <a href="${lightingPath}">Compare the light</a> and check a physical sample in your room.`
+      : `The studio checks text against the card or page where it appears. <a href="${theme ? themePath : buttonPath}">${theme ? "Check the light theme too" : "See how to fix contrast failures"}</a>.`}</p>
+    <h2>All ${members.length} palettes in this collection</h2>
+    ${theme ? "<p>Use Try in dark mode for the dark version. Preview on a website opens the light version.</p>" : ""}
     <ul class="cards with-actions">${items}</ul>
     <p><a href="${collectionsPath}">All collections</a> · <a href="/palettes/">All palettes</a></p>`;
   const swatches = [...new Map(members.map(({ swatches: [first] }) => [upper(first.hex), first])).values()].slice(0, 5);
@@ -693,7 +816,7 @@ function collectionPage(collection: Collection, members: Combination[], options:
   return {
     path,
     image: share,
-    html: shell(options, { path, title: `${title} colour palettes`, description, body, ads: true, share,
+    html: shell(options, { path, title: /palettes|colours/i.test(title) ? title : `${title} colour palettes`, description, body, ads: true, share,
       crumbs: [["Palettes", "/palettes/"], ["Collections", collectionsPath], [title, path]] }),
   };
 }
@@ -712,48 +835,70 @@ export function renderSite(collection: Combination[], named: Combination[], wada
   const add = (path: string, page: Omit<Parameters<typeof shell>[1], "path">) =>
     pages.push({ path, html: shell(options, { path, ...page }) });
 
+  const guides = buildGuides(collection.map(({ id, swatches }) => ({
+    id, size: swatches.length, pairs: pairResults(swatches),
+  })));
   add("/", {
     title: "Colour palettes you can try on walls and websites",
     description: "Try paint colours in an illustrated room or a website palette on a live dashboard. Browse 380 palettes with HEX codes and WCAG contrast.",
     ads: false,
     image: "/paint-preview.png",
     body: `
-      <div class="intro home"><h1>Try a colour palette where you will use it</h1>
-        <p>Swatchproof shows colours together on the walls of a room or on a website, with contrast checks you can trust. Start from your own colour or one of 380 palettes.</p></div>
-      <ul class="tools">
-        <li><a href="/paint/"><img src="/paint-preview.png" alt="" width="600" height="315" /><b>Wall paint</b><span>Try wall, ceiling and feature colours in three illustrated rooms and three kinds of light. Print a paint spec sheet or tint your own photo.</span></a></li>
-        <li><a href="/web/"><img src="/web-preview.png" alt="" width="600" height="315" /><b>Website colours</b><span>Preview a palette on a dashboard in light and dark themes, check WCAG and APCA contrast, then export CSS, Tailwind or Figma variables.</span></a></li>
-      </ul>
-      <section aria-labelledby="featured-title"><h2 id="featured-title">Palettes to start from</h2>${cards(named.slice(0, 8))}
-        <p><a href="/palettes/">Browse all 380 palettes</a> · <a href="/colours/">Browse the 159 Wada colours</a> · <a href="/css-colours/">Browse the CSS colour names</a></p>
-        <p>Pairing guides: <a href="${paintPilotPath}">Sage green and warm cream for a living room</a> · <a href="${webPilotPath}">High-contrast cream and plum for websites</a></p></section>
+      <div class="intro home"><h1>See colours together</h1>
+        <p>Try paint in a room or check how easily you can read a website. Start with your own colour or choose from <a href="/palettes/">${all.length} palettes</a>.</p></div>
+      ${studios()}
+      <section aria-labelledby="guides-title" class="home-section"><div class="section-head"><h2 id="guides-title">Colour guides</h2><a href="${guidesPath}">All guides</a></div>
+        ${guideLinks(guides)}</section>
+      <section aria-labelledby="featured-title" class="home-section"><div class="section-head"><h2 id="featured-title">Palettes to start from</h2><a href="/palettes/">All ${all.length} palettes</a></div>
+        ${cards(named.slice(0, 8))}
+        ${pilots}</section>
       <section aria-labelledby="everyday-title"><h2 id="everyday-title">Everyday colours</h2>
-        <p>${everydayColours.map(({ name }) => `<a href="${colourPath(name)}">${name}</a>`).join(" · ")}
-          · <a href="/css-colours/navy">Navy blue</a> · <a href="/css-colours/olive">Olive</a> · <a href="/colours/olive-green">Olive green</a>
-          · <a href="/css-colours/forestgreen">Forest green</a> · <a href="/css-colours/beige">Beige</a> · <a href="/css-colours/lavender">Lavender</a></p></section>
+        <ul class="everyday">${everydayColours.map(({ name, hex }) => `<li><a href="${colourPath(name)}">${chip(hex)}${name}</a></li>`).join("")}</ul>
+        <p>More pairings with <a href="/css-colours/navy">navy blue</a>, <a href="/css-colours/olive">olive</a>, <a href="/colours/olive-green">olive green</a>, <a href="/css-colours/forestgreen">forest green</a>, <a href="/css-colours/beige">beige</a> and <a href="/css-colours/lavender">lavender</a>.</p>
+        <p><a href="/colours/">Browse the 159 Wada colours</a> · <a href="/css-colours/">Browse CSS colour names</a></p></section>
       <section aria-labelledby="collections-title"><h2 id="collections-title">Collections</h2>
         <p>${collectionLinks(collections)}</p></section>`,
   });
 
-  const byCount = (count: number) => collection.filter(({ swatches }) => swatches.length === count);
+  add(guidesPath, {
+    title: "Colour guides for walls and websites",
+    description: "Compare paint samples across rooms and lighting, test a dashboard in two themes and find Sanzo Wada colours that work together for text.",
+    image: "/paint-preview.png",
+    crumbs: [["Guides", guidesPath]],
+    body: `
+      <div class="intro"><h1>Colour guides</h1>
+        <p>Compare the examples side by side. Open any one in a studio to change the colours, save it or share the result.</p></div>
+      ${guideLinks(guides, true)}${pilots}`,
+  });
+  for (const { path, tool, title, description, intro, examples, body } of guides) {
+    add(path, {
+      title, description, ads: true, image: `/${tool}-preview.png`,
+      crumbs: [["Guides", guidesPath], [title, path]],
+      body: `<article>
+        <div class="intro"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p></div>
+        <div class="comparison">${examples.join("")}</div>
+        <div class="reading">${body}</div>
+        <footer class="article-end"><a href="/about">About Swatchproof and its methods</a> · <a href="${guidesPath}">All colour guides</a></footer>
+      </article>`,
+    });
+  }
+
   add("/palettes/", {
     title: "Colour palettes with HEX codes and contrast",
     description: "380 colour palettes, including all 348 combinations from Sanzo Wada's A Dictionary of Color Combinations, with HEX codes and WCAG contrast for every pair.",
-    ads: true,
     crumbs: [["Palettes", "/palettes/"]],
     body: `
-      <div class="intro"><h1>Colour palettes</h1><p>Each palette page lists HEX, RGB and OKLCH codes, checks the contrast of every pair against WCAG 2.2 and suggests website roles. Open any palette in Wall paint or Website colours to try it.</p></div>
-      <p class="jump">Jump to <a href="#collections">collections</a> · <a href="#curated">curated palettes</a> · <a href="#wada-2">Wada pairs</a> · <a href="#wada-3">Wada trios</a> · <a href="#wada-4">Wada fours</a> · <a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colour names</a></p>
-      <p class="jump">Pairing guides: <a href="${paintPilotPath}">Sage green and warm cream for a living room</a> · <a href="${webPilotPath}">High-contrast cream and plum for websites</a></p>
+      <div class="intro"><h1>Colour palettes</h1><p>Open a palette for room and website previews, HEX, RGB and OKLCH codes, and contrast checks for every pair.</p></div>
+      <p class="jump">Jump to <a href="#curated">curated palettes</a> · <a href="#wada-2">Wada pairs</a> · <a href="#wada-3">Wada trios</a> · <a href="#wada-4">Wada fours</a> · <a href="#collections">collections</a></p>
+      ${paletteLibrary(named, collection)}
       <section aria-labelledby="collections"><h2 id="collections">Collections</h2><p>${collectionLinks(collections)} · <a href="${collectionsPath}">About the collections</a></p></section>
-      <section aria-labelledby="curated"><h2 id="curated">Curated palettes</h2>${cards(named)}</section>
-      ${[2, 3, 4].map((count) => `<section aria-labelledby="wada-${count}"><h2 id="wada-${count}">Sanzo Wada: ${count}-colour combinations</h2>${cards(byCount(count))}</section>`).join("")}`,
+      ${pilots}
+      <p><a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colour names</a> · <a href="#content">Back to the top</a></p>`,
   });
 
   add("/colours/", {
     title: "The 159 colours of Sanzo Wada's dictionary",
     description: "All 159 colours from Sanzo Wada's A Dictionary of Color Combinations with HEX, RGB and OKLCH codes, text contrast and the palettes that use each one.",
-    ads: true,
     crumbs: [["Colours", "/colours/"]],
     body: `
       <div class="intro"><h1>Sanzo Wada's 159 colours</h1><p>Each colour page gives its codes and pairings you can try in either studio. Looking for a web colour such as navy or teal? See the <a href="/css-colours/">CSS colour names</a>, or explore pairing guides for <a href="${paintPilotPath}">sage green and warm cream walls</a> and <a href="${webPilotPath}">high-contrast cream and plum websites</a>.</p></div>
@@ -768,10 +913,9 @@ export function renderSite(collection: Combination[], named: Combination[], wada
   add(collectionsPath, {
     title: "Colour palette collections for rooms and websites",
     description: `${collections.length} curated collections of colour palettes, from warm neutrals and sage greens to accessible and dark-mode website themes.`,
-    ads: true,
     crumbs: [["Palettes", "/palettes/"], ["Collections", collectionsPath]],
     body: `
-      <div class="intro"><h1>Palette collections</h1><p>Each collection gathers palettes from Sanzo Wada's dictionary and Swatchproof's curated set around one look or use, explains what they share, and links every palette to the Wall paint and Website colours studios.</p></div>
+      <div class="intro"><h1>Palette collections</h1><p>See how two palettes change the same room or dashboard. Open either example to adjust the colours, or choose another palette from the collection.</p></div>
       <ul class="cards">${collections.map((entry) => `<li><a class="card" href="${collectionPath(entry)}">
         <span class="band" aria-hidden="true">${members.get(entry)!.slice(0, 6).map(({ swatches: [first] }) => chip(first.hex)).join("")}</span>
         <b>${escapeHtml(entry.title)}</b><small>${escapeHtml(entry.description)}</small></a></li>`).join("")}</ul>`,
@@ -782,7 +926,6 @@ export function renderSite(collection: Combination[], named: Combination[], wada
   add("/css-colours/", {
     title: `All ${css.length} CSS colour names with HEX, RGB and HSL`,
     description: `Every named colour in CSS, from aliceblue to yellowgreen, with HEX, RGB, HSL and OKLCH codes, shade scales, text contrast and matching palettes.`,
-    ads: true,
     crumbs: [["CSS colours", "/css-colours/"]],
     body: `
       <div class="intro"><h1>CSS colour names</h1><p>CSS defines ${css.length} distinct named colours, plus spellings such as <code>grey</code> for <code>gray</code>. Each page gives the codes, a shade scale, the best text colour and the Wada colours that go with it.</p></div>
@@ -792,24 +935,29 @@ export function renderSite(collection: Combination[], named: Combination[], wada
   for (const colour of [...css, ...everydayColours]) pages.push(namedColourPage(colour, css, cssHexes, wadaSwatches, wadaHexes, all, options));
 
   add("/about", {
-    title: "About Swatchproof",
-    description: "What Swatchproof is, where its palettes come from and how it checks contrast.",
+    title: "About the colour tools and their sources",
+    description: "Who maintains Swatchproof, how we select palettes, calculate contrast and simulate light, and where to report a colour or preview error.",
     crumbs: [["About", "/about"]],
     body: `
-      <div class="intro"><h1>About Swatchproof</h1><p>Swatchproof is a free colour tool for two jobs: choosing paint for a room and choosing colours for a website.</p></div>
-      <section><h2>Where the palettes come from</h2>
-        <p>The 348 numbered palettes and 159 colour names come from Sanzo Wada's <cite>A Dictionary of Color Combinations</cite>, through the MIT-licensed <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">dictionary-of-colour-combinations</a> dataset. Swatchproof keeps Wada's swatch names, HEX values and swatch order. The curated palettes were chosen and tagged for Swatchproof.</p></section>
-      <section><h2>How contrast is checked</h2>
-        <p>Contrast uses the WCAG 2.2 formula on the final sRGB colours: 4.5:1 for body text, 7:1 for AAA and 3:1 for large text, borders and icons. Pass or fail uses the unrounded ratio. The Website colours studio also shows APCA lightness contrast.</p></section>
-      <section><h2>Paint colours on screen</h2>
-        <p>Screens, lighting and paint finish all change how a colour looks. Use Swatchproof to narrow your choice, then test a physical sample where it will be used.</p></section>
-      <section><h2>Contact</h2>
-        <p>Swatchproof is <a href="https://github.com/ThomasBury/swatchproof">open source</a>. To report a problem or suggest a palette, <a href="https://github.com/ThomasBury/swatchproof/issues">open an issue on GitHub</a>.</p></section>`,
+      <div class="intro"><h1>About Swatchproof</h1>
+        <p>Thomas Bury maintains Swatchproof. It’s a free tool for trying a colour in a room or checking how it reads on a website. You can compare designs, save them in your browser and share a link without creating an account.</p></div>
+      <section><h2>Where the colours come from</h2>
+        <p>The 348 numbered palettes and 159 names come from Sanzo Wada’s <cite>A Dictionary of Color Combinations</cite>, via Matt DesLauriers’ <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">digital swatches</a> (<a href="/wada-license.txt">MIT licence</a>). We keep the original order, names and HEX values from that dataset. The printed book may look different.</p>
+        <p>The <a href="/palettes/">32 named palettes</a> are Swatchproof selections. Everyday colours like <a href="/colours/sage-green">sage green</a> are our reference samples. A name can cover many shades. Use the HEX value to reproduce the one you see here.</p>
+        <p>When there’s no exact Wada match, we compare colours by distance in OKLab, a colour space designed to approximate perceived differences. The nearest swatch suggests other palettes to try. The reference page keeps the colour you started with.</p></section>
+      <section><h2>What a contrast result means</h2>
+        <p>The <a href="${wadaPath}">Wada comparison</a> tests every original pair. Website previews can adjust a text colour to make it readable. The palette page shows the original swatch alongside the adjustment.</p>
+        <p>We use the final sRGB values and the <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">WCAG 2.2 contrast formula</a>. Ordinary text needs 4.5:1 for AA and 7:1 for AAA. The studio checks large text and essential graphical cues at 3:1 for AA. We compare before rounding. The separate APCA lightness reading does not affect a WCAG grade.</p></section>
+      <section><h2>What the room preview can tell you</h2>
+        <p>The room illustration helps you judge how much of a colour you see and where two paints meet. The <a href="${lightingPath}">three lighting presets</a> change the illustration. They cannot predict the reflectance of a particular paint or finish. Try a dry sample in the room before you buy.</p></section>
+      <section><h2>Updates and corrections</h2>
+        <p>The <a href="${guidesPath}">illustrated guides</a> and collection notes were drafted with AI assistance. The previews and contrast results use the same calculations as the studios. Automated tests reopen example designs and compare their colours with the published examples.</p>
+        <p>See <a href="https://github.com/ThomasBury/swatchproof/commits/main/">recent changes</a> or <a href="https://github.com/ThomasBury/swatchproof/issues">report a problem or suggest a palette on GitHub</a>. For a colour mismatch, include the page address, the HEX code and what you expected to see. Reports are public. Keep personal details and private photos out of them.</p></section>`,
   });
 
   const ads = options.adsenseClient
     ? `<section><h2>Advertising</h2>
-        <p>Palette and colour pages show ads from Google AdSense. Google and its partners use cookies to show ads based on your visits to this and other websites. In the EEA, the UK and Switzerland, Google asks for your consent before it uses cookies for personalised ads.</p>
+        <p>Selected pages may load Google AdSense. Google and other advertising vendors may receive your IP address, browser information and the page address. They may use cookies or other identifiers to serve and measure ads and, where permitted, personalise them based on visits to this and other websites.</p>
         <p>Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>. You can turn off personalised ads in <a href="https://myadcenter.google.com/">My Ad Center</a> or through <a href="https://www.aboutads.info/choices/">aboutads.info</a>.</p></section>`
     : "";
   const analytics = options.beaconToken
@@ -821,16 +969,16 @@ export function renderSite(collection: Combination[], named: Combination[], wada
     description: "What Swatchproof stores, what it sends and what third parties receive.",
     crumbs: [["Privacy", "/privacy"]],
     body: `
-      <div class="intro"><h1>Privacy policy</h1><p>Last updated 5 December 2026.</p></div>
-      <section><h2>Your designs stay in your browser</h2>
-        <p>The studios keep your current design in the browser tab's session storage and up to four saved designs per studio in local storage. Neither is sent to Swatchproof. Clear your browser's site data to remove them. A share link contains the colours and settings in its address, so anyone you send it to can see them.</p>
-        <p>Tint a photo works entirely in your browser. Your photo is not uploaded.</p></section>
+      <div class="intro"><h1>Privacy policy</h1><p>Last updated 19 December 2026.</p></div>
+      <section><h2>Designs, photos and shared links</h2>
+        <p>The studios keep your current design in the tab’s session storage and up to four saved designs per studio in local storage. Clear the browser’s site data to remove them. Tint a photo works in your browser. Your photo is never uploaded or included in a share link.</p>
+        <p>A shared link includes colours and settings in its address. Anyone who receives it can see them. Opening a shared link or a studio example sends that address to our hosting provider. It can also appear in your browser history.</p></section>
       <section><h2>Hosting</h2>
         <p>Cloudflare hosts Swatchproof and processes your IP address and browser details to deliver pages and protect the site. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a></p></section>
       ${analytics}
       ${ads}
       <section><h2>Contact</h2>
-        <p>For questions about this policy, <a href="https://github.com/ThomasBury/swatchproof/issues">open an issue on GitHub</a>.</p></section>`,
+        <p>For questions about this policy, <a href="https://github.com/ThomasBury/swatchproof/issues">open an issue on GitHub</a>. Issues are public. Do not include personal data.</p></section>`,
   });
 
   return pages;

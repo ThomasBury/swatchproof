@@ -1537,6 +1537,10 @@ body[data-tool] {
 [data-tool="paint"] #studio {
   --workspace-bottom: 52px;
 }
+/* The module replaces the fallback with the editor. Keep the footer below it on the first paint. */
+@media (scripting: enabled) {
+  [data-tool] #studio:has(> noscript) { min-height: calc(100dvh - 66px); }
+}
 @media (min-width: 761px) {
   [data-tool="paint"] .canvas-stack:not(:has(#door-editor:not([hidden]))) {
     max-height: var(--palette-height);
@@ -1935,6 +1939,11 @@ button.swap-pair {
   padding-inline: 0;
   color: inherit;
 }
+@media (scripting: none) {
+  [data-tool] .top .actions { display: none; }
+  [data-tool] #studio { display: block; max-width: 70ch; }
+  #studio noscript li { margin-block: 12px; }
+}
 @media (max-width: 360px) {
   /* Keep the longer wordmark and both editor links on one row at 320 pixels. */
   [data-tool] .brand {
@@ -1949,7 +1958,7 @@ button.swap-pair {
   [data-tool] .top nav a[href] {
     padding-inline: 4px;
   }
-  /* Keep the five site links on one row so the studio's 320-pixel layout keeps its height. */
+  /* Keep the site links close together on narrow screens. */
   .site-links {
     gap: 2px;
   }

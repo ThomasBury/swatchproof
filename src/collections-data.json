@@ -3,8 +3,18 @@
     "slug": "warm-neutrals",
     "title": "Warm neutrals",
     "description": "Cream, buff, cinnamon and umber palettes for calm rooms and soft paper backgrounds, with codes and wall previews.",
-    "intro": "Warm neutrals sit between beige and brown: creams, buffs and umbers with a yellow or red undertone and little saturation. They make forgiving whole-room colours because they flatter oak, linen and skin, and they read as paper rather than glare on screen. Choose the lightest swatch for walls or a page background, keep the darkest for trim or text, and test a sample under your own light: north light cools these tones and evening lamps warm them.",
+    "intro": "If a cream sofa disappears against beige paint, change the wall behind it first. These two rooms keep the same oak floor, pale trim and ivory ceiling. Compare the top of the cushions with the wall, then look at the narrow strip of skirting.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": 11,
+        "note": "Ivory Buff on the sides picks up the floor. The cooler Mineral Gray behind the sofa separates the two pale surfaces without a dark band."
+      },
+      {
+        "id": 113,
+        "note": "Vandyke Brown makes the outline of each cushion easy to see. The pink side walls keep some of that depth away from the doorway."
+      }
+    ],
     "palettes": [
       "Nordic Limewash",
       "Flower Market",
@@ -22,8 +32,18 @@
     "slug": "sage-and-olive-greens",
     "title": "Sage and olive greens",
     "description": "Greyed greens from soft sage to deep olive, paired with creams, clay and wood tones for walls and trim.",
-    "intro": "Sage and olive are greens with the brightness taken out: grey or yellow undertones that sit quietly beside timber, stone and plants. Sage suits large walls in living rooms and bedrooms; olive is deep enough for cabinetry, doors or a feature wall. Each palette here pairs a muted green with a warm partner, so the green never turns cold. Pair the paler greens with a warm cream ceiling rather than brilliant white.",
+    "intro": "Where do you want to see the green from the doorway? The side walls frame the view. The back wall takes up most of it. Compare a sage surround with a single olive wall before choosing how much paint to buy.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": "Nordic Limewash",
+        "note": "Soft sage meets the window and door. With warm cream behind the sofa the green is most obvious where the wall meets the white window frame."
+      },
+      {
+        "id": 109,
+        "note": "Blackish Olive fills the back wall. Pale Lemon Yellow on the sides makes the doorway a separate area of warm colour. Try a sample beside the leaves of a houseplant."
+      }
+    ],
     "palettes": [
       "Nordic Limewash",
       "Soft Burgundy & Dusty Slime",
@@ -42,8 +62,18 @@
     "slug": "earthy-terracotta-and-clay",
     "title": "Earthy terracotta and clay",
     "description": "Fired-earth reds, rust and clay browns with creams and greens, for warm rooms and grounded accents.",
-    "intro": "Terracotta and clay are red-browns from fired earth: warm, slightly dusty and rarely loud. They work as a feature wall, kitchen cabinetry or a single accent against cream walls, and they sit naturally with olive, sage and natural wood. Use the clay tone where you want warmth rather than drama, and keep a pale partner nearby so a room does not close in.",
+    "intro": "Keep the red on the two side walls and change only the wall behind the sofa. Both rooms use Pompeian Red, the same ivory ceiling and the same oak floor. Look at the right corner, where the red meets its partner.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": 71,
+        "note": "Ochraceous Salmon echoes the clay plant pot. The join with the red reads as a change from a lighter to a deeper warm colour."
+      },
+      {
+        "id": 30,
+        "note": "Mineral Gray breaks up the red and orange. Compare the pot in this view. The grey makes its orange rim much easier to see."
+      }
+    ],
     "palettes": [
       "Atmosphere, Potting Soil & Flame",
       "Ochre, Aubergine & Persimmon",
@@ -61,8 +91,18 @@
     "slug": "burgundy-and-deep-wine",
     "title": "Burgundy and deep wine",
     "description": "Merlot, port and burgundy palettes balanced with butter, honey, jade and slate partners.",
-    "intro": "Burgundy and wine reds are deep, slightly purple reds that feel rich rather than bright. On walls they suit dining rooms, studies and feature walls; in smaller doses they make strong front doors, joinery or headings. Each palette pairs the wine tone with a lighter or cooler partner, butter, honey, jade or slate, so the red has something to stand against. Light the room well: wine reds darken quickly in dim evening light.",
+    "intro": "A dark red can frame a bright wall or sit beside another deep colour. Here the door follows the wine-coloured side wall in both rooms. Compare the patch above the door with the back wall before deciding whether the ceiling needs its own colour.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": "Merlot & Honey",
+        "note": "Honey takes the largest surface. If that much yellow competes with the picture, try it on the door and move the ivory ceiling colour to the back wall."
+      },
+      {
+        "id": "Burgundy & Jade",
+        "note": "Lilac separates the burgundy walls from the sofa. Jade overhead creates a strong second edge. Compare it with an ivory ceiling before committing to three paints."
+      }
+    ],
     "palettes": [
       "Burgundy & Jade",
       "Merlot & Butter",
@@ -77,10 +117,20 @@
   },
   {
     "slug": "japanese-vintage",
-    "title": "Japanese vintage: Sanzo Wada highlights",
+    "title": "Japanese vintage palettes by Sanzo Wada",
     "description": "Early Shōwa colour combinations from Sanzo Wada's A Dictionary of Color Combinations, chosen for range and character.",
-    "intro": "Sanzo Wada published his colour combinations in the early Shōwa period, and they still feel distinctive: unexpected partners such as isabella and red violet, or fawn with cerulean and violet blue. This selection covers pairs, trios and four-colour sets across soft and strong contrasts. Read them as starting points: try one on walls, then swap a single colour in the studio if a pairing feels too sharp for your room.",
+    "intro": "Try a two-colour and a three-colour combination from Sanzo Wada’s dictionary in the same room. Swatchproof places the first colour on the sides, the second behind the sofa and the third, if present, on the ceiling. Those placements are our design choices.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": 4,
+        "note": "Isabella Color and Red Violet meet at the corners. The ivory above them comes from the room preset. The numbered pair contains only the two wall colours."
+      },
+      {
+        "id": 125,
+        "note": "Fawn surrounds the window, Cerulian Blue sits behind the sofa and Violet Blue fills the ceiling. Compare the blue ceiling with the small dark shape at the bottom of the print."
+      }
+    ],
     "palettes": [
       4,
       125,
@@ -100,8 +150,18 @@
     "slug": "coastal-and-muted-blues",
     "title": "Coastal and muted blues",
     "description": "Soft greyed blues, glaucous greens and sea tones with sand and cream partners, for calm bedrooms and bathrooms.",
-    "intro": "Muted blues have a little grey in them, so they read as sky, sea glass or weathered paint rather than primary blue. They suit bedrooms, bathrooms and north-facing rooms where a calm, airy feel matters more than warmth. Each palette pairs the blue with sand, cream or a deeper navy so the room has a light and a dark anchor. In cool north light these tones can feel chilly; lean on the warmer partner for the ceiling or trim.",
+    "intro": "The blue on the back wall can look quite different beside a pale yellow or a deep navy. Start with the side nearest the window. Decide whether you want the white frame to blend into that wall or stand out against it.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": 72,
+        "note": "Pale King’s Blue sits between two soft yellow walls. Compare the warm floor with the blue just above the skirting on the right."
+      },
+      {
+        "id": "Navy & Periwinkle",
+        "note": "Navy outlines both the window and the door. The pale periwinkle behind the sofa repeats some of the blue, with a much lighter ceiling above it."
+      }
+    ],
     "palettes": [
       "Cool Fall Breeze",
       "Navy & Periwinkle",
@@ -119,8 +179,18 @@
     "slug": "dark-and-moody",
     "title": "Dark and moody",
     "description": "Deep browns, inky blues, violet blacks and forest greens for cocooning rooms and dramatic feature walls.",
-    "intro": "Dark, moody palettes wrap a room: deep brown, indigo, violet black and forest green absorb light and make edges disappear. They work best in rooms used in the evening, such as snugs, dining rooms and bedrooms, or on a single feature wall. Dark colours need a warm, low lamp and at least one lighter element, such as a ceiling, timber or brass, so the room feels intentional rather than dim.",
+    "intro": "Both rooms put Vandyke Brown behind the sofa. One leaves the top of the room light. The other carries a dark colour overhead. Look first at the ceiling line above the print, then at the pool of light beside the window.",
     "studio": "paint",
+    "examples": [
+      {
+        "id": 110,
+        "note": "With Brown on the sides, the ivory ceiling makes the strongest horizontal line. Repeat a little of that light colour in a lampshade or cushion."
+      },
+      {
+        "id": 182,
+        "note": "Deep Indigo meets the brown overhead. The orange in Raw Sienna draws attention to the sides. To isolate the ceiling change, try this palette with the ivory ceiling from the first room."
+      }
+    ],
     "palettes": [
       "Portwine & Dory Blue",
       "Denim & Olive",
@@ -136,10 +206,20 @@
   },
   {
     "slug": "high-contrast-accessible-ui",
-    "title": "High-contrast accessible UI",
-    "description": "Website palettes whose text and background pass WCAG AA body-text contrast before any correction, with accents for buttons.",
-    "intro": "Accessible interfaces start with a text and background pair that passes WCAG 2.2 at 4.5:1 for body text, and ideally 7:1. Every palette here has such a pair in its own colours, plus a distinct accent for links and buttons. Open one in Website colours to see it on a dashboard in light and dark themes, check APCA for the button label, and export the theme as CSS, Tailwind or Figma variables.",
+    "title": "High-contrast website colours",
+    "description": "Compare body text, buttons and links in ten website palettes. See when a strong text pair leaves a hard-to-read link.",
+    "intro": "A readable paragraph can sit beside a link that fails. These examples use ordinary text at a minimum of 4.5:1. The dashboard also checks the button edge against the card at 3:1. A pass here covers colour contrast for that pair only.",
     "studio": "web",
+    "examples": [
+      {
+        "id": 168,
+        "note": "Blue text on Lemon Yellow clears 7:1. The purple also works for a white button label and for a small link on the card. Try this if your theme has one accent for both jobs."
+      },
+      {
+        "id": 232,
+        "note": "Deep Indigo gives the stronger paragraph contrast. Carmine passes the button edge check but falls short for the View report link. Give the link its own darker colour."
+      }
+    ],
     "palettes": [
       "Developer Docs",
       "Midnight Ink & Orchid Pink",
@@ -147,6 +227,7 @@
       "Candy & Cobalt",
       "Parchment, Cobalt & Raspberry",
       "Mint, Blueprint & Cotton Candy",
+      168,
       232,
       289,
       344
@@ -155,9 +236,20 @@
   {
     "slug": "dark-mode-interfaces",
     "title": "Dark mode interfaces",
-    "description": "Near-black, deep slate and indigo palettes with light text and a clear accent for dark website themes.",
-    "intro": "A good dark theme is not black and white: it uses a near-black or deep slate surface, a softened light text colour and one accent that stays visible without glowing. These palettes each include a very dark base and a light partner with strong contrast. Preview them in Website colours with the dark theme on, and check that the accent still passes for icons and input borders at 3:1.",
+    "description": "Try nine palettes in dark mode. Compare input outlines, muted captions and button colours on a dark dashboard.",
+    "intro": "In dark mode the studio reverses the lightness of the page and text, then builds a slightly lighter card. The accent stays fixed. Check the fine input outline and the caption on the card before judging the large heading. Both examples open in dark mode.",
     "studio": "web",
+    "theme": "dark",
+    "examples": [
+      {
+        "id": 190,
+        "note": "English Red stays orange against the dark card. Look at the outline of the Project name field. The light grey text also gives that outline a strong edge."
+      },
+      {
+        "id": 189,
+        "note": "Venice Green makes the button stand out more, but the input outline has less room above the 3:1 minimum. Recheck it if you soften the text."
+      }
+    ],
     "palettes": [
       "Midnight Ink, Porcelain & Rose",
       221,
@@ -174,8 +266,18 @@
     "slug": "editorial-and-warm-paper",
     "title": "Editorial and warm paper",
     "description": "Cream and parchment backgrounds with ink, plum and slate text for long-form reading on the web.",
-    "intro": "Long-form reading is easiest on a warm, light background with dark, slightly softened text: cream or parchment with ink, plum or slate. It reduces glare compared with pure white and gives a printed, editorial feel. Each palette here pairs a paper tone with a text colour that passes body-text contrast and adds an accent for links or pull quotes.",
+    "intro": "A paper tint gives you two decisions. Choose the ink for a long paragraph, then choose the colour for smaller details such as bylines and links. Compare the captions below with the brighter View report links. The latter miss the 4.5:1 minimum for ordinary text in both examples.",
     "studio": "web",
+    "examples": [
+      {
+        "id": 166,
+        "note": "Deep Slate Green on Naples Yellow leaves room to lighten a byline. Keep Grenadine Pink for decoration or use it behind a dark label with a separate dark outline."
+      },
+      {
+        "id": 151,
+        "note": "Blue on pale yellow clears 7:1, but the muted caption only just clears 4.5:1. Use the blue for linked text too. A thin orange underline alone is easy to miss."
+      }
+    ],
     "palettes": [
       "Developer Docs",
       "Warm Linen, Charcoal & Primrose",
