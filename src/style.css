@@ -1704,6 +1704,9 @@ body[data-tool] {
 .swatch-metrics {
   display: grid;
   gap: 1px;
+  padding: 0 4px 2px;
+  cursor: pointer;
+  line-height: 1.2;
   font-size: 10px;
   font-weight: 500;
   color: var(--muted);

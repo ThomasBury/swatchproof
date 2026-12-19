@@ -168,15 +168,15 @@ function strip() {
     const metrics = against && tokens ? textContrast(value, tokens[against]) : undefined;
     const fix = r === "onAccent" && tokens ? accentTextFix(tokens) : undefined;
     return `<div class="active-swatch">
-      <button type="button" id="role-${r}" data-role="${r}" class="tile" aria-pressed="${current}" aria-label="Edit ${name}, ${pigment}" title="${pigment} · ${value}" ${metrics ? `aria-describedby="metrics-${r}"` : ""}>
-        ${chip(value)}<span class="swatch-role">${name}</span><span class="swatch-name">${pigment}</span><code>${value}</code>
-        ${metrics ? `<span id="metrics-${r}" class="swatch-metrics">
+      <button type="button" id="role-${r}" data-role="${r}" class="tile" aria-pressed="${current}" aria-label="Edit ${name}, ${pigment}, ${value}" title="${pigment} · ${value}" ${metrics ? `aria-describedby="metrics-${r}"` : ""}>
+        ${chip(value)} <span class="swatch-role">${name}</span> <span class="swatch-name">${pigment}</span> <code>${value}</code>
+      </button>
+      ${metrics ? `<label for="role-${r}" id="metrics-${r}" class="swatch-metrics">
           ${r === "accent" ? "<span>vs Background</span>" : ""}
           <span>${r === "accent" ? "WCAG " : '<span class="sr">WCAG 2.2 normal text </span>'}<data value="${metrics.ratio}">${metrics.ratio.toFixed(2)}:1</data>${r === "accent" ? "" : ` ${metrics.grade}`}</span>
           <span class="swatch-apca">APCA ${formatLc(metrics.lc)}</span>
           <span>${contrastLevel(metrics.lc)}</span>
-        </span>` : ""}
-      </button>
+        </label>` : ""}
       <button type="button" id="lock-${r}" data-lock="${r}" class="lock" aria-pressed="${locked}" aria-label="Lock ${labels[r]}" title="${locked ? "Unlock" : "Lock"} ${labels[r]}">${icon(locked ? "lock" : "unlock")}</button>
       ${fix ? `<button type="button" id="auto-fix-accent-text" class="auto-fix" ${fix === value
         ? 'disabled title="Best of white and near-black is already applied"' : `title="Use ${escapeText(getColorDisplayName(fix))}"`}>Auto-fix</button>` : ""}

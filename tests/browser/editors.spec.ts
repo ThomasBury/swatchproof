@@ -448,10 +448,32 @@ test("old and new links work in a fresh browser and shared state takes precedenc
   }
 });
 
-test("a fresh Website studio opens the Light site palette and exports its exact preview colours", async ({ page }) => {
+test("the starting site passes all AA contrast checks in both themes and exports the active colours", async ({ page }) => {
   await page.goto("/web/");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.locator("#role-strip code")).toHaveText(["#FFFEF9", "#1C1F2A", "#C7457F", "#FFFFFF"]);
+  await expect(page.locator("#role-accent")).toHaveAccessibleName(/^Edit Accent, .*#C7457F/);
+  await page.locator("#metrics-text").click();
+  await expect(page.getByRole("tab", { name: "Tune" })).toHaveAttribute("aria-selected", "true");
+  for (const [theme, background, linkRatio] of [["Light", "#FFFEF9", "4.57"], ["Dark", "#000000", "4.59"]]) {
+    await page.getByRole("radio", { name: theme, exact: true }).check();
+    await expect(page.locator("#specimen")).toHaveCSS("background-color", rgb(background));
+    await expect(page.locator(".dashboard-report")).toHaveCSS("color", rgb("#C7457F"));
+    await expect(page.getByRole("row", { name: /View report text/ })).toContainText(linkRatio + ":1");
+    const checks = page.getByRole("table", { name: /Contrast in the .* preview/ }).locator("tbody tr td:nth-child(3)");
+    await expect(checks).toHaveText(Array(11).fill("Pass"));
+    await page.getByRole("button", { name: "Export theme" }).click();
+    await expect(page.locator("#theme-code")).toHaveValue(new RegExp(`--background: ${background};`));
+    await expect(page.locator("#theme-code")).toHaveValue(/--accent: #C7457F;/);
+    await close(page);
+  }
+});
+
+test("the original orchid site retains its contrast warnings, preview and exact exported colours", async ({ page }) => {
+  await page.goto("/web/?mode=site&background=F8F7F2&text=1C1F2A&accent=F16AB7&onAccent=000000&theme=light");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(page.locator("#role-strip code")).toHaveText(["#F8F7F2", "#1C1F2A", "#F16AB7", "#000000"]);
+  await expect(page.locator("#role-background")).toHaveAccessibleName(/^Edit Background, .*#F8F7F2/);
   await expect(page.locator("#metrics-text")).toContainText("15.31:1 AAA");
   await expect(page.locator("#metrics-text")).toContainText("APCA Lc +99");
   await expect(page.locator("#metrics-text")).toContainText("Body OK");
