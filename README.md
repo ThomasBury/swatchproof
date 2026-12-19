@@ -66,7 +66,9 @@ Both are off unless you set a build variable. Set them in Cloudflare **Settings 
 
 Add `swatchproof.com` to your AdSense sites list. Google reads `https://swatchproof.com/ads.txt`. Check that AdSense reports it as found and that the site reaches **Ready** before you rely on ad revenue. [AdSense site management](https://support.google.com/adsense/answer/12131223) · [ads.txt crawler requirements](https://support.google.com/adsense/answer/7679060)
 
-Before serving ads, check the [Google-certified consent platform](https://support.google.com/adsense/answer/13554116?hl=en) under **Privacy & messaging** for the EEA, the UK and Switzerland. Preview [ad placements](https://support.google.com/adsense/answer/1346295?hl=en) on a narrow phone. Keep ads clear of the studio links, colour tiles and download controls. Never click a live ad to test it.
+Before serving ads, check the [Google-certified consent platform](https://support.google.com/adsense/answer/13554116?hl=en) under **Privacy & messaging** for the EEA, the UK and Switzerland.
+
+Swatchproof has no manual ad units. In AdSense, open **Ads**, edit `swatchproof.com` and turn on [Auto ads](https://support.google.com/adsense/answer/9261307?hl=en). Preview the mobile layout and exclude areas where ads could obstruct studio links, colour tiles or download controls. Choose **Apply to site**, then **Apply now** and **Save**. Check [ad placements](https://support.google.com/adsense/answer/1346295?hl=en) on a narrow phone. Never click a live ad to test it.
 
 ### Measuring useful visits
 
