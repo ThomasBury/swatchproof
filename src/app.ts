@@ -1,4 +1,3 @@
-import "./style.css";
 import {
   ceilingColour, defaultFloor, editable, example, hex, labels, lightingPresets, rooms, save,
   shareParams, startDesign, type Design, type Lighting, type Pair, type Role, type Room, type Theme, type Tool,

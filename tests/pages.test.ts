@@ -29,6 +29,14 @@ const guides = [
   "/guides/wada-text-contrast",
 ];
 
+test("studio templates load their stylesheet without running the editor in development", () => {
+  // The production build extracts CSS even if only the JavaScript entry imports it.
+  for (const tool of ["paint", "web"]) {
+    const html = readFileSync(new URL(`../${tool}/index.html`, import.meta.url), "utf8");
+    assert.match(html, /<link\b(?=[^>]*rel="stylesheet")[^>]*href="\/src\/style\.css"/, tool);
+  }
+});
+
 test("the development server tracks Wada data as a Vite config dependency", async () => {
   const configFile = fileURLToPath(new URL("../vite.config.mjs", import.meta.url));
   const loaded = await loadConfigFromFile({ command: "serve", mode: "development" }, configFile);
