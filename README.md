@@ -4,7 +4,9 @@
 
 Swatchproof is a static colour explorer with two editors. **Wall paint** opens at `/paint/` with an illustrated sage living room. Try one paint across the walls and ceiling or assign a second colour to the ceiling or feature wall. **Website colours** opens at `/web/` with a sample dashboard. Try a colour pair or edit a full site palette and check its contrast in light and dark previews. The home page at `/` introduces both editors.
 
-The build generates static palette pages (`/palettes/`), thematic collections (`/palettes/collections/`), Wada and everyday colour pages (`/colours/`), CSS named colour pages (`/css-colours/`), plus About and Privacy pages. Colour pages group pairings by use and link each recommendation to both studios. Everyday and CSS colour pages include a nine-step shade scale. Each palette page lists HEX, RGB and OKLCH codes, the WCAG contrast of every pair, suggested website roles and links to either studio. The pages work without JavaScript. [Page generator](src/pages.ts)
+The [palette library](https://swatchproof.com/palettes/) filters original colours by the contrast of their strongest text pair. A palette page shows the colours on a room and dashboard, lists HEX, RGB and OKLCH codes and distinguishes source swatches from website adjustments. [Collections](https://swatchproof.com/palettes/collections/) compare two designs side by side. The [colour reference](https://swatchproof.com/colours/) and [CSS names](https://swatchproof.com/css-colours/) link each recommended pairing to both studios. Everyday and CSS colours include nine-step shade scales.
+
+The [six illustrated guides](https://swatchproof.com/guides/) include room, lighting, button and theme comparisons. The [Sanzo Wada study](https://swatchproof.com/guides/wada-text-contrast) tests all 1,128 pairs in 348 palettes and offers the full results as CSV. Ratios in the file use the original swatches and retain full precision. A pair that occurs in two palettes has one row for each. All guides and reference pages work without JavaScript. [Page generator](src/pages.ts) · [Examples and methods](src/guides.ts)
 
 ## Run locally
 
@@ -43,7 +45,7 @@ just check
 
 `just check` runs TypeScript, unit tests, the production build and browser tests. The browser suite serves `dist/` on port 4173. Run `PW_CHANNEL=chrome just test-browser` to use installed Google Chrome. The sole GitHub Actions workflow runs these checks on pull requests.
 
-Run `just preview` and then `just measure` in another terminal for the production build’s performance check. The script measures three cold loads per editor with Lighthouse mobile emulation and simulated throttling. The budgets are 75,000 gzip bytes of initial JavaScript and 2,500 ms median largest contentful paint (LCP). Set `CHROME_PATH` to an installed browser if discovery needs a hint.
+Run `just preview` and then `just measure` in another terminal without ad or analytics variables. Lighthouse measures three cold mobile loads of each editor, the homepage and the Wada study. Each route must stay at or below 2,500 ms median largest contentful paint (LCP). Cumulative layout shift (CLS) must be at most 0.1 on every run. Editors have a 75,000-byte budget for initial gzipped JavaScript. The two static pages must load no scripts. Set `CHROME_PATH` to an installed browser if discovery needs a hint.
 
 The build generates both pairing pages from the editor templates. Their pairing guidance is readable without JavaScript. The site includes clean canonical URLs in its sitemap and uses the same canonicals for shared query variants. `robots.txt` points to the sitemap.
 
@@ -60,11 +62,20 @@ Both are off unless you set a build variable. Set them in Cloudflare **Settings 
 | Variable | Effect |
 | --- | --- |
 | `SWATCHPROOF_CF_BEACON_TOKEN` | Adds cookie-free Cloudflare Web Analytics to every page. Create the site in **Analytics & Logs → Web Analytics** and copy its 32-character token. |
-| `SWATCHPROOF_ADSENSE_CLIENT` | Your AdSense ID, such as `ca-pub-0000000000000000`. Adds the AdSense tag to palette and colour pages only, emits `/ads.txt` and adds the advertising section to the privacy page. The editors, home, About and Privacy pages never load ads. |
+| `SWATCHPROOF_ADSENSE_CLIENT` | Your AdSense ID, such as `ca-pub-0000000000000000`. Enables the ad script on individual guides, collections, palettes and colour references. Adds a verification meta tag on the homepage, emits `/ads.txt` and adds the advertising disclosure to Privacy. The homepage, indexes, editors, preset routes, About and Privacy load no ads. |
 
 Add `swatchproof.com` to your AdSense sites list. Google reads `https://swatchproof.com/ads.txt`. Check that AdSense reports it as found and that the site reaches **Ready** before you rely on ad revenue. [AdSense site management](https://support.google.com/adsense/answer/12131223) · [ads.txt crawler requirements](https://support.google.com/adsense/answer/7679060)
 
-In AdSense, use Auto ads and turn on a Google-certified consent message for the EEA, the UK and Switzerland under **Privacy & messaging**. Use the same build variables when running the browser tests. `just measure` fails on external scripts, so measure a build without these variables.
+Before serving ads, check the [Google-certified consent platform](https://support.google.com/adsense/answer/13554116?hl=en) under **Privacy & messaging** for the EEA, the UK and Switzerland. Preview [ad placements](https://support.google.com/adsense/answer/1346295?hl=en) on a narrow phone. Keep ads clear of the studio links, colour tiles and download controls. Never click a live ad to test it.
+
+### Measuring useful visits
+
+Record the deployment date. Compare equal periods with the same weekdays and separate guides, collections, palette pages and colour references. Mark a new page as new until both periods have data.
+
+1. In [Search Console](https://support.google.com/webmasters/answer/7576553?hl=en), group landing pages by path and inspect their queries, impressions, clicks and click-through rate. Compare Web and Image searches separately. Check the [indexing report](https://support.google.com/webmasters/answer/7440203?hl=en) for canonical URLs missing from search.
+2. In [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions/), compare visits by path and referrer with page views of `/paint/` and `/web/`. These totals cannot tell you which visitor opened a studio from a specific guide. The site sends no custom click events.
+3. Use a recurring query or a reported problem to choose one change. For example, if readers arrive looking for a ceiling tint, check that they can see the three options and open the correct room on mobile. Record the change and compare the next complete period.
+4. Once ads are active, compare AdSense page views, estimated earnings and [page RPM](https://support.google.com/adsense/answer/112030?hl=en) alongside studio page views and real-user load times. Use AdSense’s own denominator for RPM. Remove placements that obstruct the task.
 
 ## Deploy with Cloudflare Workers
 
