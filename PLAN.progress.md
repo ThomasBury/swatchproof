@@ -64,7 +64,7 @@ PR unit: M1
 
 ## M2 — Upgrade colour pairing recommendations and fill everyday colour gaps
 
-Status: ready-for-review
+Status: merged
 Risk: medium (approved 2026-12-13)
 Depends on: M0 (merged)
 PR unit: M2
@@ -90,4 +90,17 @@ PR unit: M2
 - Handoff candidate: `52a6e6ad8c2772b7ddf8826b68cbc9f8c7a87505`. The two ranking refinements after the last independent review were verified by the regression tests, full suite, and an audit of 307 colour pages.
 - Final checks: `just check` → 0 (66 unit tests, including all 17 frozen M2 tests, production build and 54 browser tests). The M1 and M2 frozen files match their committed versions. The local browser smoke passed after the final changes, including manual HEX edits in both studios and the accessible text preview.
 - Residual guidance: one hue-based accent on Light Pinkish Cinnamon has a displayed contrast of 1.04:1. The accessible text recommendations measure the selected colours on the page background. The Website studio reports contrast on its derived card surface separately.
-- Next action: human PR review. The branch and draft PR description at `/tmp/swatchproof-m2-pr.md` are ready.
+- Merged into `main` as `f5e3b44` in [PR #18](https://github.com/ThomasBury/swatchproof/pull/18).
+
+## M3 and M4 — Practical guides and site checks
+
+The site quality work started at `f5e3b44` on `feat/colour-guides-and-site-quality`. It keeps all 708 existing URLs and adds a guide index and six guides. The M1 and M2 acceptance files are unchanged.
+
+- Three room guides compare ceilings, surfaces and lighting. Three web guides cover light and dark themes, button contrast and the original Wada text pairs. Their figures link to complete studio designs. The Wada download includes all 1,128 comparisons.
+- The palette library filters original pairs. Individual palettes show both studios’ colours and an alternate room layout. Each of the ten collections compares two of its members. The 307 colour references show the actual text pairing beside the codes.
+- The editors reserve space during startup. The website studio starts with a pink that passes all eleven AA checks in both themes. The previous orchid design remains available as a named palette and by share link.
+- Advertising stays off the homepage, studio and preset routes, About and Privacy. The five navigation indexes are also ad-free. With a client configured, the homepage carries a verification meta tag. Only individual guides, collections, palettes and colour references can load the ad script.
+- The build tests check the sitemap, incoming links, unique titles and descriptions, canonical and sharing URLs, PNGs and breadcrumbs. Lighthouse covers both editors, the homepage and the Wada study. The [measurement workflow](README.md#measuring-useful-visits) uses aggregate data and adds no tracking code.
+- The baseline passed 66 unit tests and 54 browser tests. The 1.10.0 candidate passed `CI=1 just check` with 74 unit tests and 62 browser tests. A separate local build with placeholder publisher and analytics settings verified the advertising boundaries across all 715 HTML files.
+- With JavaScript off, both studios and both preset pages load the stylesheet directly on the development server and in the production build. The links to the guides remain available and inactive controls stay hidden.
+- The local ad-free `just measure` run measured median mobile LCP of 1,909 ms for paint, 1,958 ms for web and 756 ms for both the homepage and Wada study. The highest CLS across the twelve runs was 0.010. Each editor loaded 50,674 gzipped JavaScript bytes. Neither static page requested a script. These are lab measurements.

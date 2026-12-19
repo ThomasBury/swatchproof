@@ -63,12 +63,12 @@ export function example(tool: Tool, index = 0, room: Room = "living"): Design {
   };
 }
 
-function startingPalette(tool: Tool) {
+export function startingPalette(tool: Tool) {
   const design = example(tool);
   if (tool === "web") {
     design.mode = "site";
     Object.assign(design.colours, {
-      background: "#F8F7F2", text: "#1C1F2A", accent: "#F16AB7", onAccent: "#000000",
+      background: "#FFFEF9", text: "#1C1F2A", accent: "#C7457F", onAccent: "#FFFFFF",
     });
   }
   return design;

@@ -21,6 +21,7 @@
     <meta property="og:image:alt" content="Website colours studio preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/app.ts"></script>
   </head>
   <body data-tool="web">
@@ -45,10 +46,20 @@
       <h1 class="sr">Website colours</h1>
       <div id="share-result"></div>
       <p id="notice" role="status" hidden></p>
-      <div id="studio" tabindex="-1"></div>
+      <div id="studio" tabindex="-1">
+        <noscript>
+          <h2>Choose website colours</h2>
+          <p>Enable JavaScript to edit and export a theme. You can still compare these dashboard examples and their contrast results.</p>
+          <ul>
+            <li><a href="/guides/light-and-dark-website-colours">Compare light and dark themes</a></li>
+            <li><a href="/guides/button-colour-contrast">Check a button label, fill and link</a></li>
+            <li><a href="/guides/wada-text-contrast">Find readable Sanzo Wada text pairs</a></li>
+          </ul>
+        </noscript>
+      </div>
     </main>
     <nav class="wrap site-links" aria-label="Site">
-      <a href="/palettes/">Palettes</a> · <a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colours</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a>
+      <a href="/guides/">Colour guides</a> · <a href="/palettes/">Palettes</a> · <a href="/colours/">Wada colours</a> · <a href="/css-colours/">CSS colours</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a>
     </nav>
   </body>
 </html>

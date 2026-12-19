@@ -448,10 +448,32 @@ test("old and new links work in a fresh browser and shared state takes precedenc
   }
 });
 
-test("a fresh Website studio opens the Light site palette and exports its exact preview colours", async ({ page }) => {
+test("the starting site passes all AA contrast checks in both themes and exports the active colours", async ({ page }) => {
   await page.goto("/web/");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.locator("#role-strip code")).toHaveText(["#FFFEF9", "#1C1F2A", "#C7457F", "#FFFFFF"]);
+  await expect(page.locator("#role-accent")).toHaveAccessibleName(/^Edit Accent, .*#C7457F/);
+  await page.locator("#metrics-text").click();
+  await expect(page.getByRole("tab", { name: "Tune" })).toHaveAttribute("aria-selected", "true");
+  for (const [theme, background, linkRatio] of [["Light", "#FFFEF9", "4.57"], ["Dark", "#000000", "4.59"]]) {
+    await page.getByRole("radio", { name: theme, exact: true }).check();
+    await expect(page.locator("#specimen")).toHaveCSS("background-color", rgb(background));
+    await expect(page.locator(".dashboard-report")).toHaveCSS("color", rgb("#C7457F"));
+    await expect(page.getByRole("row", { name: /View report text/ })).toContainText(linkRatio + ":1");
+    const checks = page.getByRole("table", { name: /Contrast in the .* preview/ }).locator("tbody tr td:nth-child(3)");
+    await expect(checks).toHaveText(Array(11).fill("Pass"));
+    await page.getByRole("button", { name: "Export theme" }).click();
+    await expect(page.locator("#theme-code")).toHaveValue(new RegExp(`--background: ${background};`));
+    await expect(page.locator("#theme-code")).toHaveValue(/--accent: #C7457F;/);
+    await close(page);
+  }
+});
+
+test("the original orchid site retains its contrast warnings, preview and exact exported colours", async ({ page }) => {
+  await page.goto("/web/?mode=site&background=F8F7F2&text=1C1F2A&accent=F16AB7&onAccent=000000&theme=light");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(page.locator("#role-strip code")).toHaveText(["#F8F7F2", "#1C1F2A", "#F16AB7", "#000000"]);
+  await expect(page.locator("#role-background")).toHaveAccessibleName(/^Edit Background, .*#F8F7F2/);
   await expect(page.locator("#metrics-text")).toContainText("15.31:1 AAA");
   await expect(page.locator("#metrics-text")).toContainText("APCA Lc +99");
   await expect(page.locator("#metrics-text")).toContainText("Body OK");
@@ -907,7 +929,7 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
   const locs = Array.from(xml.matchAll(/<loc>(.+)<\/loc>/g), (m) => m[1]);
-  expect(locs).toHaveLength(708);
+  expect(locs).toHaveLength(715);
   expect(new Set(locs).size).toBe(locs.length);
   for (const path of ["/", "/palettes/", "/colours/", "/palettes/wada-125", "/colours/fawn", "/about", "/privacy", "/paint/", "/web/", paintPilot, webPilot])
     expect(locs).toContain(origin + path);
@@ -920,6 +942,146 @@ test("pilot pages have working presets, static guidance, clean canonicals and a 
     expect(await ads.text()).toBe(`google.com, ${client.slice(3)}, DIRECT, f08c47fec0942fa0\n`);
   } else {
     expect(ads.status()).toBe(404);
+  }
+});
+
+test("the studios offer useful comparisons instead of inactive controls without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 750 } });
+  try {
+    const page = await context.newPage();
+    for (const route of ["/paint/", "/web/"]) {
+      await page.goto(route);
+      await expect(page.getByText(/Enable JavaScript/)).toBeVisible();
+      await expect(page.getByRole("banner").locator(".actions")).toBeHidden();
+      const links = page.locator("#studio").getByRole("link");
+      await expect(links).toHaveCount(3);
+      await links.first().click();
+      await expect(page.getByRole("figure")).toHaveCount(3);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("the guide index, illustrations and Wada pair finder work without JavaScript on a phone", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 750 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Guides" }).click();
+    await expect(page).toHaveURL("/guides/");
+    const paths = await page.locator('main a[href^="/guides/"]').evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
+    expect(paths).toHaveLength(6);
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByRole("article").getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("figure")).toHaveCount(3);
+      for (const figure of await page.locator("figure").all()) {
+        await expect(figure.getByRole("img").first()).toBeVisible();
+        await expect(figure.getByRole("link")).toHaveAttribute("href", /^\/(paint|web)\/\?mode=/);
+      }
+      if (path === "/guides/wada-text-contrast") {
+        await page.locator("summary").first().click();
+        await expect(page.getByRole("link", { name: "Wada #60", exact: true })).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("the palette library filters original swatches by body text contrast without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 750 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/palettes/");
+    const library = page.getByRole("group", { name: "Original colours for body text" });
+    const cards = page.locator(".cards .card:visible");
+    await expect(cards).toHaveCount(380);
+    await library.getByRole("radio", { name: /^AA ·/ }).check();
+    await expect(cards).toHaveCount(155);
+    await expect(page.locator('.card[href="/palettes/wada-1"]')).toBeHidden();
+    await expect(page.locator('.card[href="/palettes/wada-125"]')).toContainText("4.60:1");
+    await library.getByRole("radio", { name: /^AAA ·/ }).check();
+    await expect(cards).toHaveCount(68);
+    await expect(page.locator('.card[href="/palettes/wada-125"]')).toBeHidden();
+    await expect(page.locator('.card[href="/palettes/wada-60"]')).toBeVisible();
+    await library.getByRole("radio", { name: /^All/ }).check();
+    await expect(cards).toHaveCount(380);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test("the Wada study download covers every original pair, including failures at full precision", async ({ page, request }) => {
+  await page.goto("/guides/wada-text-contrast");
+  const href = await page.getByRole("link", { name: /Download all 1,128 comparisons/ }).getAttribute("href");
+  const response = await request.get(href!);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toMatch(/^text\/csv/);
+  const [header, ...rows] = (await response.text()).trim().split(/\r?\n/);
+  expect(header).toBe("wada_id,colour_a,colour_b,ratio,aa_text,aaa_text,aa_large_text");
+  const data = await (await request.get("/wada-combinations.json")).json();
+  const expected = new Set<string>();
+  for (const [id, ...indices] of data.combinations) {
+    const swatches = indices.map((i: number) => data.swatches[i][1].toUpperCase());
+    for (const [i, a] of swatches.entries()) for (const b of swatches.slice(i + 1)) {
+      const ratio = contrast(a, b);
+      expected.add([id, a, b, ratio, ratio >= 4.5, ratio >= 7, ratio >= 3].join(","));
+    }
+  }
+  expect(rows).toHaveLength(1128);
+  expect(new Set(rows)).toEqual(expected);
+});
+
+test("guide examples open the colours, room, lighting and active theme they show", async ({ page }) => {
+  await page.goto("/guides/wall-and-ceiling-colours");
+  await page.getByRole("link", { name: "Try Mist" }).click();
+  await expect(fill(page, "ceiling")).toHaveCSS("fill", rgb("#D6DAD1"));
+  await expect(fill(page, "wall")).toHaveCSS("fill", rgb("#A9B39E"));
+  await page.goto("/guides/feature-wall-door-and-floor");
+  await page.getByRole("link", { name: "Try Deep" }).click();
+  await expect(page.getByLabel("Room", { exact: true })).toHaveValue("bedroom");
+  await expect(fill(page, "feature")).toHaveCSS("fill", rgb("#5D6D71"));
+  await expect(fill(page, "door")).toHaveCSS("fill", rgb("#F5F0E6"));
+  await expect(fill(page, "floor")).toHaveCSS("fill", rgb("#D2B18C"));
+  await page.goto("/guides/paint-in-different-light");
+  await page.getByRole("link", { name: "Try Warm evening" }).click();
+  await expect(page.locator("#lighting-evening")).toBeChecked();
+  await expect(fill(page, "wall")).toHaveCSS("fill", rgb("#C78E76"));
+  await page.goto("/guides/light-and-dark-website-colours");
+  await page.getByRole("link", { name: "Open Revised dark theme" }).click();
+  await expect(page.locator("#theme-dark")).toBeChecked();
+  await expect(page.locator("#specimen")).toHaveCSS("color", rgb("#B79FB4"));
+  await expect(page.locator("#specimen-button")).toHaveCSS("background-color", rgb("#75C6BA"));
+  await page.goto("/guides/button-colour-contrast");
+  await page.getByRole("link", { name: "Open Berry button" }).click();
+  await expect(page.locator("#specimen-button")).toHaveCSS("background-color", rgb("#AC2360"));
+  await page.goto("/guides/wada-text-contrast");
+  await page.locator("summary").first().click();
+  await page.getByRole("link", { name: "Try the strongest text pair from Wada 60" }).click();
+  await expect(page.locator("#specimen")).toHaveCSS("background-color", rgb("#FFEFAE"));
+  await expect(page.locator("#specimen")).toHaveCSS("color", rgb("#12354E"));
+});
+
+test("colour and palette tables keep their contrast results and studio links in view at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  for (const path of ["/colours/sage-green", "/css-colours/lightgoldenrodyellow", "/colours/fawn", "/palettes/wada-125"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.querySelectorAll("main, .scroll, table, pre")].filter((el) =>
+        el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth
+      ).map((el) => el.getAttribute("aria-label") ?? el.tagName);
+    });
+    expect(overflow, path).toEqual([]);
+    if (path.includes("colours/")) {
+      const link = page.getByRole("region", { name: "Pairing recommendations" }).getByRole("link").first();
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
   }
 });
 

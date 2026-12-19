@@ -3,15 +3,18 @@ import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const origin = "http://127.0.0.1:4173";
-for (const route of ["paint", "web"]) {
+const editors = ["/paint/", "/web/"];
+for (const route of [...editors, "/", "/guides/wada-text-contrast"]) {
+  const editor = editors.includes(route);
   const timings = [];
   let scriptBytes = 0;
+  let maxShift = 0;
   for (let run = 0; run < 3; run++) {
     const raw = execFileSync(
       process.execPath,
       [
         "node_modules/lighthouse/cli/index.js",
-        origin + "/" + route + "/",
+        origin + route,
         "--quiet",
         "--only-categories=performance",
         "--output=json",
@@ -22,14 +25,20 @@ for (const route of ["paint", "web"]) {
     );
     const report = JSON.parse(raw);
     if (report.runtimeError) throw Error(report.runtimeError.message);
+    if (report.finalDisplayedUrl !== origin + route)
+      throw Error("Unexpected page measured: " + report.finalDisplayedUrl);
     const lcp = report.audits["largest-contentful-paint"].numericValue;
     if (!Number.isFinite(lcp)) throw Error("Missing LCP");
+    const cls = report.audits["cumulative-layout-shift"].numericValue;
+    if (!Number.isFinite(cls)) throw Error("Missing CLS");
+    maxShift = Math.max(maxShift, cls);
     timings.push(lcp);
     const requests = report.audits["network-requests"].details.items;
     const files = new Set(
       requests.filter((r) => r.resourceType === "Script").map((r) => r.url),
     );
-    if (!files.size) throw Error("No initial JavaScript measured");
+    if (editor && !files.size) throw Error("No initial JavaScript measured");
+    if (!editor && files.size) throw Error("Script on a static page: " + [...files].join(", "));
     let bytes = 0;
     for (const file of files) {
       const url = new URL(file);
@@ -43,7 +52,8 @@ for (const route of ["paint", "web"]) {
       "run",
       run + 1,
       Math.round(lcp),
-      "ms;",
+      "ms, CLS",
+      cls.toFixed(3) + ",",
       bytes,
       "JS gzip bytes",
     );
@@ -55,6 +65,6 @@ for (const route of ["paint", "web"]) {
       );
   }
   const median = timings.sort((a, b) => a - b)[1];
-  console.log(route, "median mobile LCP", Math.round(median), "ms");
-  if (median > 2500 || scriptBytes > 75000) process.exitCode = 1;
+  console.log(route, "median mobile LCP", Math.round(median), "ms, worst CLS", maxShift.toFixed(3));
+  if (median > 2500 || scriptBytes > 75000 || maxShift > 0.1) process.exitCode = 1;
 }

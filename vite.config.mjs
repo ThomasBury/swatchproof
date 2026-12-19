@@ -2,7 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import wada from "./public/wada-combinations.json" with { type: "json" };
-import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, paintPilotPath, renderSite, robotsTxt, webPilotPath } from "./src/pages.ts";
+import { adsTxt, analyticsScript, escapeHtml as escape, pageFile, paintPilotPath, renderSite, robotsTxt, wadaContrastCsv, webPilotPath } from "./src/pages.ts";
+import { wadaCsvPath } from "./src/guides.ts";
 import { imagePath, imageSvg } from "./src/images.ts";
 import { renderPngAsync } from "./src/render.ts";
 import { unpackCollection } from "./src/wada.ts";
@@ -99,7 +100,7 @@ function pilotHtml(editor, { tool, path, palette, paletteName, title, descriptio
   const html = editor
     .replace(/(<title>|property="og:title" content=")[^"<]+/g, `$1${escape(title)} · Swatchproof`)
     .replace(/((?:name|property)="(?:og:)?description"\s+content=")[^"]+/g, `$1${escape(description)}`)
-    .replace(/(rel="canonical" href=")[^"]+/, `$1${escape(canonical(path))}`)
+    .replace(/((?:rel="canonical" href|property="og:url" content)=")[^"]+/g, `$1${escape(canonical(path))}`)
     .replace(`data-tool="${tool}"`, `data-tool="${tool}" data-preset="${escape(preset)}"`);
   return html
     .replace(/<h1 class="sr">[^<]+<\/h1>/,
@@ -116,7 +117,8 @@ export default defineConfig({
       transformIndexHtml(html, { path }) {
         const route = path.replace(/index\.html$/, "");
         if (!["/paint/", "/web/"].includes(route)) return html;
-        const head = `<link rel="canonical" href="${escape(canonical(route))}" />${analyticsScript(beaconToken)}`;
+        const url = escape(canonical(route));
+        const head = `<link rel="canonical" href="${url}" /><meta property="og:url" content="${url}" />${analyticsScript(beaconToken)}`;
         html = html.replace("</head>", `  ${head}\n  </head>`);
         return html.replace(
           /(property="og:image" content=")(\/[^"]+)/,
@@ -128,6 +130,10 @@ export default defineConfig({
         let images;
         server.middlewares.use((req, res, next) => {
           const path = req.url?.split("?")[0];
+          if (path === wadaCsvPath) {
+            res.setHeader("Content-Type", "text/csv; charset=utf-8");
+            return res.end(wadaContrastCsv(collection));
+          }
           if (path === devCss) {
             res.setHeader("Content-Type", "text/css; charset=utf-8");
             return res.end(contentCss((file) => "/node_modules/" + file));
@@ -192,6 +198,7 @@ export default defineConfig({
             }));
           }
           this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(origin) });
+          this.emitFile({ type: "asset", fileName: wadaCsvPath.slice(1), source: wadaContrastCsv(collection) });
           if (adsenseClient) this.emitFile({ type: "asset", fileName: "ads.txt", source: adsTxt(adsenseClient) });
           const urls = [...pages.map(({ path }) => path), "/paint/", "/web/", ...pilots.map(({ path }) => path)]
             .map((path) => `  <url><loc>${escape(canonical(path))}</loc></url>`);
